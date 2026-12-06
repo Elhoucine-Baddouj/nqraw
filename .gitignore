@@ -1,0 +1,42 @@
+node_modules/
+dist/
+build/
+.turbo/
+coverage/
+
+# Environment
+.env
+.env.*
+!.env.*.example
+
+# Local storage fallback (dev object storage)
+storage-local/
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editors
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Drizzle
+drizzle/meta/
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/
+
+# Misc
+*.tsbuildinfo
+.cache/
+
+# Local Claude Code session artifacts
+.claude/

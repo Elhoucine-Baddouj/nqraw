@@ -1,0 +1,22 @@
+{
+  "name": "bac-study-workspace",
+  "private": true,
+  "version": "0.1.0",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev:api": "pnpm --filter @bac/api dev",
+    "dev:worker": "pnpm --filter @bac/worker dev",
+    "dev:web": "pnpm --filter @bac/web dev",
+    "build": "pnpm -r run build",
+    "typecheck": "pnpm -r run typecheck",
+    "lint": "pnpm -r run lint",
+    "test": "pnpm -r run test",
+    "db:generate": "pnpm --filter @bac/api db:generate",
+    "db:migrate": "pnpm --filter @bac/api db:migrate"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2"
+  }
+}
