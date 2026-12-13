@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { LogOut, Menu } from "lucide-react";
+import { Bot, LogOut, Menu } from "lucide-react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import logo from "../../assets/logo.png";
 import { useStudentLogout, useStudentMe } from "../auth/useAuth";
@@ -52,6 +52,22 @@ export function StudentShell() {
               ))}
             </nav>
 
+            <NavLink
+              to="/assistant"
+              aria-label="Open AI assistant"
+              title="AI Assistant"
+              className={({ isActive }) =>
+                `ml-auto flex h-10 shrink-0 items-center gap-2 rounded-xl border px-3 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300/70 xl:ml-0 ${
+                  isActive
+                    ? "border-violet-300/35 bg-gradient-to-r from-violet-500 to-indigo-500 text-white shadow-[0_7px_24px_-12px_rgba(139,92,246,0.85)]"
+                    : "border-violet-300/20 bg-violet-300/[0.08] text-violet-200 hover:border-violet-300/40 hover:bg-violet-300/[0.14]"
+                }`
+              }
+            >
+              <Bot className="h-4 w-4" aria-hidden="true" />
+              <span>AI</span>
+            </NavLink>
+
             {!isHome && <SearchBar className="hidden max-w-[290px] flex-1 xl:block" />}
 
             <button
@@ -73,7 +89,7 @@ export function StudentShell() {
             <button
               onClick={() => setDrawerOpen(true)}
               aria-label="Open menu"
-              className="ml-auto flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.09] bg-white/[0.035] text-white/75 transition hover:border-accent-gold/30 hover:text-accent-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold/70 xl:hidden"
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.09] bg-white/[0.035] text-white/75 transition hover:border-accent-gold/30 hover:text-accent-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold/70 xl:hidden"
             >
               <Menu className="h-5 w-5" aria-hidden="true" />
             </button>

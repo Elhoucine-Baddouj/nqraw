@@ -19,7 +19,7 @@ export function NavDrawer({ open, onClose }: { open: boolean; onClose: () => voi
             <X className="h-5 w-5" />
           </button>
         </div>
-        {STUDENT_DESTINATIONS.map(({ to, label, icon: Icon }) => (
+        {STUDENT_DESTINATIONS.filter(({ to }) => to !== "/assistant").map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}
