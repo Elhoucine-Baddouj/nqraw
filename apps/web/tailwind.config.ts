@@ -10,14 +10,14 @@ export default {
   theme: {
     extend: {
       colors: {
-        background: "#09090f",
+        background: "#000000",
         surface: {
-          DEFAULT: "#12121a",
-          raised: "#191923",
+          DEFAULT: "#080808",
+          raised: "#111111",
         },
         accent: {
-          lavender: "#a091ff",
-          "lavender-strong": "#a18cff",
+          lavender: "#f3ce7a",
+          "lavender-strong": "#f3ce7a",
           gold: "#f3ce7a",
         },
       },

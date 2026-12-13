@@ -1,0 +1,124 @@
+/* Login-only motion. Import this stylesheet during integration; no markup hooks required. */
+.login-shell .login-card {
+  transform-origin: center;
+  animation: login-card-enter 560ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+.login-shell .login-brand {
+  animation: login-content-enter 480ms cubic-bezier(0.2, 0.75, 0.25, 1) 70ms
+    both;
+}
+
+.login-shell .login-copy .eyebrow {
+  animation: login-content-enter 440ms cubic-bezier(0.2, 0.75, 0.25, 1) 130ms
+    both;
+}
+
+.login-shell .login-copy h1 {
+  animation: login-content-enter 480ms cubic-bezier(0.2, 0.75, 0.25, 1) 180ms
+    both;
+}
+
+.login-shell .login-copy p {
+  animation: login-content-enter 440ms cubic-bezier(0.2, 0.75, 0.25, 1) 230ms
+    both;
+}
+
+.login-shell .login-form > label:nth-of-type(1) {
+  animation: login-content-enter 460ms cubic-bezier(0.2, 0.75, 0.25, 1) 280ms
+    both;
+}
+
+.login-shell .login-form > label:nth-of-type(2) {
+  animation: login-content-enter 460ms cubic-bezier(0.2, 0.75, 0.25, 1) 340ms
+    both;
+}
+
+.login-shell .login-form > .primary-button {
+  animation: login-content-enter 460ms cubic-bezier(0.2, 0.75, 0.25, 1) 410ms
+    both;
+  transition:
+    transform 180ms cubic-bezier(0.2, 0.75, 0.25, 1),
+    filter 180ms ease;
+}
+
+.login-shell .login-caption {
+  animation: login-content-enter 440ms cubic-bezier(0.2, 0.75, 0.25, 1) 470ms
+    both;
+}
+
+.login-shell .login-error {
+  animation: login-content-enter 220ms ease-out both;
+}
+
+.login-shell .login-form input {
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease,
+    background-color 180ms ease;
+}
+
+.login-shell .login-form input:focus {
+  transform: translateY(-1px);
+}
+
+.login-shell .login-form input:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--aqua) 28%, transparent);
+  outline-offset: 2px;
+}
+
+.login-shell .login-form .primary-button:not(:disabled):hover {
+  transform: translateY(-1px);
+}
+
+.login-shell .login-form .primary-button:not(:disabled):active {
+  transform: translateY(0) scale(0.985);
+  transition-duration: 90ms;
+}
+
+.login-shell .login-form .primary-button svg {
+  transition: transform 180ms cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+
+.login-shell .login-form .primary-button:not(:disabled):hover svg {
+  transform: translateX(3px);
+}
+
+@keyframes login-card-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes login-content-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 9px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-shell *,
+  .login-shell *::before,
+  .login-shell *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .login-shell .login-form input:focus,
+  .login-shell .login-form .primary-button:not(:disabled):hover,
+  .login-shell .login-form .primary-button:not(:disabled):active,
+  .login-shell .login-form .primary-button:not(:disabled):hover svg {
+    transform: none !important;
+  }
+}

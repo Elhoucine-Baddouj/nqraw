@@ -1,0 +1,42 @@
+import { Injectable, Logger } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import nodemailer, { type Transporter } from "nodemailer";
+import type { AppConfig } from "../../config/configuration";
+
+/**
+ * Envoi d'e-mail optionnel (SMTP non configuré par défaut, comme Google OAuth) — en dev, si
+ * aucun SMTP n'est configuré, on logge le contenu au lieu d'échouer, pour rester testable sans
+ * dépendance externe immédiate. Ne jamais faire ça en production (cf. `assertDeliverable`).
+ */
+@Injectable()
+export class MailService {
+  private readonly logger = new Logger(MailService.name);
+  private transporter: Transporter | null = null;
+
+  constructor(private readonly config: ConfigService<AppConfig, true>) {
+    const smtp = this.config.get("smtp", { infer: true });
+    if (smtp.configured) {
+      this.transporter = nodemailer.createTransport({
+        host: smtp.host,
+        port: smtp.port,
+        secure: smtp.port === 465,
+        auth: { user: smtp.user, pass: smtp.pass },
+      });
+    }
+  }
+
+  async sendPasswordResetEmail(to: string, resetUrl: string): Promise<void> {
+    const smtp = this.config.get("smtp", { infer: true });
+    const subject = "Reset your BAC Study Workspace password";
+    const text = `Click the link below to choose a new password. This link expires in 30 minutes.\n\n${resetUrl}\n\nIf you didn't request this, you can ignore this email.`;
+
+    if (this.transporter) {
+      await this.transporter.sendMail({ from: smtp.from, to, subject, text });
+      return;
+    }
+
+    this.logger.warn(
+      `SMTP not configured — password reset email NOT sent to ${to}. Link (dev only): ${resetUrl}`,
+    );
+  }
+}

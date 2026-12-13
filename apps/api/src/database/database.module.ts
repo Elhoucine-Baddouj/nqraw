@@ -1,12 +1,10 @@
 import { Global, Module, type OnModuleDestroy } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
+import { createDb, type Database } from "@bac/db";
 import type { AppConfig } from "../config/configuration";
-import * as schema from "./schema";
 
 export const DATABASE_CONNECTION = "DATABASE_CONNECTION";
-export type Database = PostgresJsDatabase<typeof schema>;
+export type { Database };
 
 @Global()
 @Module({
@@ -14,12 +12,7 @@ export type Database = PostgresJsDatabase<typeof schema>;
     {
       provide: DATABASE_CONNECTION,
       inject: [ConfigService],
-      useFactory: (config: ConfigService<AppConfig, true>) => {
-        const sql = postgres(config.get("databaseUrl", { infer: true }), {
-          max: 10,
-        });
-        return drizzle(sql, { schema });
-      },
+      useFactory: (config: ConfigService<AppConfig, true>) => createDb(config.get("databaseUrl", { infer: true })),
     },
   ],
   exports: [DATABASE_CONNECTION],

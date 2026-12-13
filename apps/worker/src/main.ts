@@ -1,24 +1,40 @@
+import "dotenv/config";
 import { Worker } from "bullmq";
 import IORedis from "ioredis";
+import { createDb } from "@bac/db";
+import { LocalDiskStorageProvider, type StorageProvider } from "@bac/storage";
+import { createProgramPublishProcessor } from "./program-publish.processor";
+
+function required(name: string): string {
+  const value = process.env[name];
+  if (!value) {
+    throw new Error(`Missing required environment variable: ${name}`);
+  }
+  return value;
+}
+
+function createStorageProvider(): StorageProvider {
+  const provider = process.env.STORAGE_PROVIDER ?? "local_disk";
+  if (provider === "r2") {
+    throw new Error("R2StorageProvider is not implemented yet — use local_disk in dev.");
+  }
+  return new LocalDiskStorageProvider(process.env.STORAGE_LOCAL_DISK_ROOT ?? "./storage-local");
+}
 
 const redisUrl = process.env.REDIS_URL ?? "redis://localhost:6379";
 const connection = new IORedis(redisUrl, { maxRetriesPerRequest: null });
 
-/**
- * Processeur placeholder — le pipeline réel d'extraction/validation/publication ZIP
- * (ADR-0008, SOFTWARE_ARCHITECTURE.md §4) arrive en Phase 1 de IMPLEMENTATION_ROADMAP.md.
- * Ce squelette prouve seulement que le worker démarre comme processus séparé de l'API.
- */
-const worker = new Worker(
-  "program-publish",
-  async (job) => {
-    console.log(`[worker] received job ${job.id} of type ${job.name} (not yet implemented)`);
-  },
-  { connection },
-);
+const db = createDb(required("DATABASE_URL"));
+const storage = createStorageProvider();
+
+const worker = new Worker("program-publish", createProgramPublishProcessor(db, storage), { connection });
 
 worker.on("ready", () => {
   console.log("[worker] connected to Redis, listening on queue 'program-publish'");
+});
+
+worker.on("failed", (job, error) => {
+  console.error(`[worker] job ${job?.id} failed:`, error);
 });
 
 worker.on("error", (error) => {

@@ -1,8 +1,7 @@
 import { Global, Module } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import type { AppConfig } from "../../config/configuration";
-import { LocalDiskStorageProvider } from "./local-disk-storage.provider";
-import { STORAGE_PROVIDER } from "./storage-provider.interface";
+import { LocalDiskStorageProvider, STORAGE_PROVIDER } from "@bac/storage";
 
 @Global()
 @Module({

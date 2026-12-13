@@ -13,8 +13,8 @@
     "typecheck": "pnpm -r run typecheck",
     "lint": "pnpm -r run lint",
     "test": "pnpm -r run test",
-    "db:generate": "pnpm --filter @bac/api db:generate",
-    "db:migrate": "pnpm --filter @bac/api db:migrate"
+    "db:generate": "pnpm --filter @bac/db db:generate",
+    "db:migrate": "pnpm --filter @bac/db db:migrate"
   },
   "devDependencies": {
     "typescript": "^5.7.2"

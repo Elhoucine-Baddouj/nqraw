@@ -18,6 +18,12 @@ export const FILE_LIMITS = {
   pdfLibraryItem: {
     maxBytes: 200 * 1024 * 1024,
   },
+  studentSpace: {
+    maxFolderCount: 300,
+    maxFileCount: 500,
+    maxTotalStorageBytes: 500 * 1024 * 1024,
+    maxFolderDepth: 8,
+  },
 } as const;
 
 export const ACCEPTED_IMAGE_MIME_TYPES = [

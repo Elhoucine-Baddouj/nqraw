@@ -3,7 +3,13 @@ import { ConfigService } from "@nestjs/config";
 import jwt from "jsonwebtoken";
 import { SESSION_DURATION_HOURS } from "@bac/shared";
 import type { AppConfig } from "../../config/configuration";
-import type { SessionTokenPayload } from "./auth.constants";
+import {
+  GOOGLE_PENDING_SIGNUP_TTL_SECONDS,
+  PASSWORD_RESET_TTL_SECONDS,
+  type GooglePendingSignupPayload,
+  type PasswordResetPayload,
+  type SessionTokenPayload,
+} from "./auth.constants";
 
 @Injectable()
 export class TokenService {
@@ -21,5 +27,31 @@ export class TokenService {
 
   verify(token: string): SessionTokenPayload {
     return jwt.verify(token, this.secret) as SessionTokenPayload;
+  }
+
+  signGooglePendingSignup(payload: Omit<GooglePendingSignupPayload, "purpose">): string {
+    const fullPayload: GooglePendingSignupPayload = { ...payload, purpose: "google_pending_signup" };
+    return jwt.sign(fullPayload, this.secret, { expiresIn: GOOGLE_PENDING_SIGNUP_TTL_SECONDS });
+  }
+
+  verifyGooglePendingSignup(token: string): GooglePendingSignupPayload {
+    const payload = jwt.verify(token, this.secret) as GooglePendingSignupPayload;
+    if (payload.purpose !== "google_pending_signup") {
+      throw new Error("Not a Google pending-signup token");
+    }
+    return payload;
+  }
+
+  signPasswordReset(payload: Omit<PasswordResetPayload, "purpose">): string {
+    const fullPayload: PasswordResetPayload = { ...payload, purpose: "password_reset" };
+    return jwt.sign(fullPayload, this.secret, { expiresIn: PASSWORD_RESET_TTL_SECONDS });
+  }
+
+  verifyPasswordReset(token: string): PasswordResetPayload {
+    const payload = jwt.verify(token, this.secret) as PasswordResetPayload;
+    if (payload.purpose !== "password_reset") {
+      throw new Error("Not a password-reset token");
+    }
+    return payload;
   }
 }

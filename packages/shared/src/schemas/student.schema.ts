@@ -38,11 +38,40 @@ export const studentUpdateSchema = z.object({
   fullName: z.string().min(1).max(120).optional(),
   phoneNumber: z.string().min(1).max(32).optional(),
   gmail: gmailSchema.optional(),
+  username: usernameSchema.optional(),
   filiere: z.enum(FILIERES).optional(),
 });
 export type StudentUpdateInput = z.infer<typeof studentUpdateSchema>;
+
+export const studentAdminListQuerySchema = z.object({
+  search: z.string().trim().min(1).max(160).optional(),
+  filiere: z.enum(FILIERES).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+});
+export type StudentAdminListQuery = z.infer<typeof studentAdminListQuerySchema>;
 
 export const studentPasswordResetSchema = z.object({
   newPassword: studentPasswordSchema,
 });
 export type StudentPasswordResetInput = z.infer<typeof studentPasswordResetSchema>;
+
+export const studentForgotPasswordSchema = z.object({
+  gmail: gmailSchema,
+});
+export type StudentForgotPasswordInput = z.infer<typeof studentForgotPasswordSchema>;
+
+export const studentResetPasswordSchema = z.object({
+  token: z.string().min(1),
+  newPassword: studentPasswordSchema,
+});
+export type StudentResetPasswordInput = z.infer<typeof studentResetPasswordSchema>;
+
+/** Complément de profil après une première connexion Google réussie : pas de mot de passe (compte sans mot de passe local). */
+export const studentGoogleCompleteSignupSchema = z.object({
+  pendingToken: z.string().min(1),
+  username: usernameSchema,
+  phoneNumber: z.string().min(1, "Phone number is required").max(32),
+  filiere: z.enum(FILIERES),
+});
+export type StudentGoogleCompleteSignupInput = z.infer<typeof studentGoogleCompleteSignupSchema>;

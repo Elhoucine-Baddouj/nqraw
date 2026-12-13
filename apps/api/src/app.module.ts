@@ -5,7 +5,12 @@ import { APP_GUARD } from "@nestjs/core";
 import { loadConfig } from "./config/configuration";
 import { DatabaseModule } from "./database/database.module";
 import { StorageModule } from "./modules/storage/storage.module";
+import { MailModule } from "./modules/mail/mail.module";
 import { AuthModule } from "./modules/auth/auth.module";
+import { ProgramModule } from "./modules/program/program.module";
+import { StudentsModule } from "./modules/students/students.module";
+import { StudentSpaceModule } from "./modules/student-space/student-space.module";
+import { NewsModule } from "./modules/news/news.module";
 
 @Module({
   imports: [
@@ -15,7 +20,12 @@ import { AuthModule } from "./modules/auth/auth.module";
     }),
     DatabaseModule,
     StorageModule,
+    MailModule,
     AuthModule,
+    ProgramModule,
+    StudentsModule,
+    StudentSpaceModule,
+    NewsModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

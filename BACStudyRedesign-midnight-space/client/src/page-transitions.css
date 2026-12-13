@@ -1,0 +1,12 @@
+.app-route-transition {
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  transform-origin: 50% 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-route-transition {
+    scroll-behavior: auto;
+  }
+}

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BAC Study Workspace — Complete Application Documentation</title>
+<style>
+@page { size: A4; margin: 2cm; }
+body { font-family: Arial, sans-serif; color: #20252b; font-size: 10.5pt; line-height: 1.45; }
+h1 { color: #173d63; font-size: 25pt; margin-bottom: 4pt; }
+h2 { color: #24557f; font-size: 17pt; border-bottom: 1px solid #cfd9e2; padding-bottom: 4pt; margin-top: 24pt; }
+h3 { color: #315f8a; font-size: 13pt; margin-top: 15pt; }
+h4 { color: #46535e; font-size: 11pt; margin-top: 12pt; }
+p { margin: 6pt 0; }
+.subtitle { color: #687581; font-size: 13pt; }
+.meta { color: #687581; font-size: 9pt; margin-top: 18pt; }
+.callout { background: #eef3f7; border-left: 4px solid #315f8a; padding: 8pt 11pt; margin: 10pt 0; }
+table { width: 100%; border-collapse: collapse; margin: 8pt 0 13pt; font-size: 9pt; }
+th { background: #e9eff4; color: #203c55; text-align: left; }
+th, td { border: 1px solid #cbd5dd; padding: 6pt; vertical-align: top; }
+ul, ol { margin-top: 4pt; margin-bottom: 8pt; }
+li { margin: 3pt 0; }
+code { font-family: Consolas, monospace; font-size: 9pt; color: #394b59; }
+.small { font-size: 9pt; color: #5e6b75; }
+.pagebreak { page-break-before: always; }
+.cover { text-align: center; padding-top: 130pt; }
+.cover-rule { width: 75%; border-top: 3px solid #315f8a; margin: 22pt auto; }
+.toc td:first-child { width: 12%; font-weight: bold; color: #315f8a; }
+</style>
+</head>
+<body>
+<div class="cover">
+<h1>BAC Study Workspace</h1>
+<p class="subtitle">Complete Application Documentation</p>
+<div class="cover-rule"></div>
+<p><strong>A full-stack study platform for Baccalaureate exam preparation</strong></p>
+<p class="meta">Prepared by Manus AI<br>Document date: 17 September 2026<br>Application version checkpoint: 1e639bda</p>
+</div>
+
+<div class="pagebreak"></div>
+<h2>Document Purpose</h2>
+<p>This document describes the BAC Study Workspace as implemented in the project. It covers the application’s user-facing capabilities, administrative capabilities, document synchronization workflow, PDF reader behavior, data model, security model, client and server architecture, persistence rules, quality checks, and operational limits.</p>
+<div class="callout"><strong>Product summary.</strong> BAC Study Workspace combines a personal study dashboard with a structured Program library. Students can plan sessions, manage tasks and deadlines, use a focus timer, write notes, search their workspace, and open synchronized study documents inside the application. Administrators can publish complete subject catalogs by uploading validated ZIP archives.</div>
+
+<h2>Contents</h2>
+<table class="toc"><tr><td>1</td><td>Product Overview</td></tr><tr><td>2</td><td>Application Structure and Navigation</td></tr><tr><td>3</td><td>User Workspace Features</td></tr><tr><td>4</td><td>Program Library</td></tr><tr><td>5</td><td>PDF Document Reader</td></tr><tr><td>6</td><td>Administration and ZIP Synchronization</td></tr><tr><td>7</td><td>Authentication, Roles, and Access Control</td></tr><tr><td>8</td><td>Data Persistence and Database Model</td></tr><tr><td>9</td><td>Technical Architecture</td></tr><tr><td>10</td><td>Reliability, Validation, and Error Handling</td></tr><tr><td>11</td><td>Limits and Operational Notes</td></tr><tr><td>12</td><td>Source Map and References</td></tr></table>
+
+<h2>1. Product Overview</h2>
+<p>BAC Study Workspace is designed for students preparing for the 2027 Baccalaureate examination. Its central design principle is to place the student’s daily planning tools and official study materials in one workspace. The application provides both a responsive desktop layout and a mobile-oriented navigation experience.</p>
+<p>The application has two operating areas. The student application is available through the main route and contains the personal workspace and Program reader. The administration area is available at <code>/admin/program</code> and is used to publish shared study content.</p>
+<h3>Primary goals</h3>
+<ul><li>Provide a clear home screen for the student’s current study rhythm.</li><li>Make study planning and task capture quick enough for daily use.</li><li>Organize materials by category, subject, and folder.</li><li>Open PDFs inside the application without redirecting the student to an external viewer.</li><li>Allow administrators to replace a complete subject catalog safely and atomically.</li></ul>
+
+<h2>2. Application Structure and Navigation</h2>
+<p>The application uses a persistent shell. On larger screens, the header contains the brand, the primary navigation, search, sign-out, and theme controls. On smaller screens, the application provides a bottom navigation bar and a slide-out menu. The five primary destinations remain available while a PDF is open.</p>
+<table><tr><th>Destination</th><th>Purpose</th><th>Availability</th></tr>
+<tr><td>Home</td><td>Daily overview, search, subject shortcuts, recent PDFs, schedule pulse, deadlines, and examination countdown.</td><td>Desktop and mobile</td></tr>
+<tr><td>Planner</td><td>Create, review, sort, and delete study blocks.</td><td>Desktop and mobile</td></tr>
+<tr><td>Tasks</td><td>Create tasks, mark them complete, delete them, and manage deadlines.</td><td>Desktop and mobile</td></tr>
+<tr><td>Program</td><td>Browse categories, subjects, folders, and published files.</td><td>Desktop and mobile</td></tr>
+<tr><td>Focus</td><td>Run a focus timer with a completion alarm.</td><td>Desktop and mobile</td></tr>
+<tr><td>Canvas</td><td>Access the visual workspace screen included in the application shell.</td><td>Drawer and extended navigation</td></tr>
+<tr><td>Notes</td><td>Write and retain a personal study note.</td><td>Drawer and extended navigation</td></tr>
+<tr><td>Settings</td><td>Change theme, clear the local workspace, and sign out.</td><td>Drawer and extended navigation</td></tr>
+</table>
+<h3>Navigation behavior around PDFs</h3>
+<p>Opening a PDF does not remove the main application navigation. The reader appears within the Program experience while the persistent navigation remains available. The reader includes its own compact toolbar with Back, the document name, page position, zoom controls, and close control.</p>
+
+<h2>3. User Workspace Features</h2>
+<h3>3.1 Home dashboard</h3>
+<p>The Home screen is the student’s daily starting point. It presents a welcome area with actions to plan a study session or start Focus. It also displays quick links for Math, Physics, SVT, English, and Philosophy.</p>
+<p>The dashboard calculates the next or currently active study block from the saved Planner entries. It shows whether a session is in progress, when the next session begins, or whether the day’s planned work has been completed. It also presents the next scheduled event and up to two upcoming deadlines.</p>
+<p>A Baccalaureate 2027 countdown is shown using 4 June 2027 as the target date. The Home screen also provides a “Latest PDFs” section when the student has opened Program PDFs previously.</p>
+<h3>3.2 Workspace search</h3>
+<p>The search control searches across available subjects, saved tasks, planner entries, deadlines, the saved note, and locally tracked imported files. Results are limited to the most relevant first matches and route the user to the associated workspace area.</p>
+<h3>3.3 Planner</h3>
+<p>The Planner creates study blocks with a title, subject, type, date, start time, and end time. Supported types include Deep work, Lesson, Practice, Review, and Break. The application validates that an end time occurs after the start time. Entries are sorted chronologically and can be deleted.</p>
+<h3>3.4 Tasks and deadlines</h3>
+<p>The Tasks screen supports a task title, subject, and optional due date. A task can be toggled between incomplete and complete. Completed tasks are visually distinguished and can still be removed.</p>
+<p>Deadlines are created through a simple prompt flow and are displayed with their date and type. The current implementation labels newly created deadline entries as “Exam.” Deadlines can be deleted and are surfaced on the Home dashboard.</p>
+<h3>3.5 Focus timer</h3>
+<p>The Focus screen provides a focus-session timer. The running state and end time are stored locally so the session can be recognized after navigation. A periodic check detects completion. When the timer ends, the interface raises an alarm and generates an audio beep through the browser AudioContext when browser support is available.</p>
+<h3>3.6 Notes</h3>
+<p>The Notes screen provides a persistent personal note area. The note is stored in the browser’s local storage and is included in Home search results when it contains text.</p>
+<h3>3.7 Canvas and settings</h3>
+<p>Canvas is included as an extended workspace destination in the shell. Settings provides the theme toggle, workspace clearing action, and sign-out action. Clearing the workspace requires browser confirmation and removes saved tasks, planner blocks, deadlines, and the personal note.</p>
+
+<h2>4. Program Library</h2>
+<p>The Program library is the shared academic content area. It is backed by the server and organized first by program category, then by subject, then by folder. Categories are kept separate so the student can switch between curricula without mixing content.</p>
+<h3>4.1 Categories</h3>
+<table><tr><th>Code</th><th>Category</th></tr><tr><td>SM</td><td>Sciences Mathématiques</td></tr><tr><td>PC</td><td>Sciences Physiques</td></tr><tr><td>SVT</td><td>Sciences de la Vie et de la Terre</td></tr></table>
+<h3>4.2 Subjects</h3>
+<p>Every category contains the same five subject areas: Math, Physics, SVT, English, and Philosophy. The interface shows all subjects even when a category has no published files. Empty subjects are labeled clearly rather than being hidden.</p>
+<h3>4.3 Required folder hierarchy</h3>
+<p>Every subject uses the following exact folder order:</p>
+<ol><li>Cours</li><li>Résumé</li><li>Exercices</li><li>Corrections des exercices</li><li>Devoirs</li><li>Corrections des devoirs</li><li>Nationaux et corrections</li></ol>
+<p>All seven folders are displayed even when empty. At the subject level, folders are collapsed by default. Selecting one folder reveals only that folder’s contents. The subject Back button first returns from an open folder to the complete folder list. A second Back action returns from the subject to the list of all subjects.</p>
+<h3>4.4 File behavior</h3>
+<p>PDF files open in the embedded reader. Images, videos, and other published file types use their stored file URL and provide download or external-open controls as appropriate. Each file displays its name, relative path, size, and file type context.</p>
+<h3>4.5 Category selection and refresh</h3>
+<p>The selected category is remembered in local storage. Catalog data refreshes every 30 seconds and also refreshes when the browser window regains focus. The interface displays loading, error, retry, empty, and last-synchronized states.</p>
+
+<h2>5. PDF Document Reader</h2>
+<p>The PDF reader uses PDF.js and renders documents directly in the application. It is designed to preserve the original document appearance rather than reformatting the content into application UI.</p>
+<h3>5.1 Reading and navigation</h3>
+<ul><li>Displays multiple pages in a continuous vertical document.</li><li>Shows a live page indicator in the format “current page of total pages.”</li><li>Provides a document title and compact reader toolbar.</li><li>Provides Back and Close actions without a full page reload.</li><li>Supports opening another PDF from the Program area and returning to the previous Program context.</li></ul>
+<h3>5.2 Zoom and movement</h3>
+<ul><li>Zoom in and zoom out controls are available in the toolbar.</li><li>Pinch-to-zoom is supported through two touch pointers.</li><li>Double-tap zoom toggles between a readable enlarged scale and the fitted scale.</li><li>Touch, pointer, and mouse dragging pan the document when it is enlarged.</li><li>Horizontal and vertical scrolling are both supported.</li><li>Zoom is anchored to the user’s current point so the document does not jump to the first or last page.</li><li>Zooming retains the current page and nearby content position.</li></ul>
+<h3>5.3 Rendering quality and performance</h3>
+<p>Pages are rendered to high-resolution canvases using a capped device-pixel ratio. The reader keeps page metadata and page promises cached. It renders the visible pages plus a bounded nearby overscan window. Distant canvases are released from the DOM to reduce memory pressure. Rendering is requested through animation frames during scrolling to avoid excessive work.</p>
+<h3>5.4 Session restoration</h3>
+<p>The reader stores the document’s current page, horizontal scroll position, vertical scroll position, and zoom level in local storage. Reopening a document restores that state. A newly opened document starts from its initial reading origin unless it already has saved reader state.</p>
+<h3>5.5 Supported recovery behavior</h3>
+<p>If PDF data cannot be loaded or a page cannot be rendered, the reader displays an error state. The Program view also offers a fallback link to open the file separately when the embedded reader cannot obtain the file data.</p>
+
+<h2>6. Administration and ZIP Synchronization</h2>
+<p>The administration area is a separate route at <code>/admin/program</code>. It is designed for the platform owner or another account with the administrator role. Its purpose is to publish a complete release for one of the three program categories.</p>
+<h3>6.1 Administrative dashboard</h3>
+<p>The sidebar lists SM, PC, and SVT with the current release status. For a published category, the interface shows the ZIP name, file count, total size, version, and update time. An unpublished category is shown as awaiting its first upload.</p>
+<h3>6.2 ZIP selection</h3>
+<p>The upload panel supports file selection and drag-and-drop. Only ZIP archives are accepted. The maximum compressed archive size is 200 MB. The interface shows the selected file name and size before synchronization.</p>
+<h3>6.3 Required archive structure</h3>
+<p>The archive must contain the five subject folders: Math, Physics, SVT, English, and Philosophy. The server preserves nested folders and relative paths under the subject. The published files are then mapped into the student-facing Program hierarchy.</p>
+<h3>6.4 Automatic processing pipeline</h3>
+<ol><li><strong>Validate the archive.</strong> The server checks the file type, size, archive paths, file count, uncompressed size, subject structure, and supported paths.</li><li><strong>Preserve structure.</strong> The subject and nested relative paths are retained so the folder hierarchy remains meaningful in the mobile Program view.</li><li><strong>Store the new version.</strong> Files are written to category-isolated object storage and metadata is prepared for the new release.</li><li><strong>Switch atomically.</strong> The database transaction replaces the category’s published file metadata and updates the category release record together.</li></ol>
+<p>The existing release remains live until the new files have been stored and the replacement transaction completes. This prevents students from seeing a partial update.</p>
+<h3>6.5 Upload transport</h3>
+<p>The browser sends raw ZIP bytes to the same-origin endpoint <code>/api/program/upload-archive</code>. This avoids the payload and cross-origin problems that can occur when large archives are encoded into a JSON or base64 tRPC request. The endpoint authenticates the administrator, processes the archive, and returns a JSON result containing the category and file count.</p>
+<h3>6.6 Administrative states</h3>
+<p>The page provides loading, unauthenticated, unauthorized, idle, reading, processing, success, and failure states. It invalidates the status and catalog queries after a successful publish so the new release appears immediately in the dashboard and student view.</p>
+
+<h2>7. Authentication, Roles, and Access Control</h2>
+<p>The application uses Manus OAuth-backed authentication. The user record contains a unique provider identifier, name, email, login method, role, creation time, update time, and last sign-in time.</p>
+<h3>7.1 Student access</h3>
+<p>The main workspace uses the application’s authenticated state and retains a local convenience flag for the current study-space session. The user can sign out from the header or Settings. Sign-out invokes the server logout mutation, clears the local authentication flag, returns the user to the login screen, and shows feedback.</p>
+<h3>7.2 Administrator access</h3>
+<p>Program status, upload preparation, and archive publishing use administrator-only procedures. The server checks the authenticated user’s role. An authenticated non-administrator sees an access-restricted screen rather than the upload interface. An unauthenticated visitor sees a secure sign-in gate.</p>
+<h3>7.3 Authorization boundary</h3>
+<p>Program catalog and individual file reads are public procedures because students must be able to read published materials. Administrative status and publishing procedures are protected. The raw upload endpoint also authenticates the administrator before accepting archive bytes.</p>
+
+<h2>8. Data Persistence and Database Model</h2>
+<h3>8.1 Browser-local data</h3>
+<p>The following personal workspace data is stored in local storage in the browser: tasks, planner blocks, deadlines, notes, focus timer state, theme preference, selected Program category, recent PDFs, reader page position, reader scroll position, and reader zoom.</p>
+<p>Browser-local persistence makes the personal tools available without requiring a separate server table. It also means that clearing browser storage or switching browsers does not transfer this personal data automatically.</p>
+<h3>8.2 MySQL/TiDB data</h3>
+<table><tr><th>Table</th><th>Purpose</th><th>Main records</th></tr>
+<tr><td><code>users</code></td><td>Authentication identity and authorization.</td><td>OAuth identifier, profile fields, role, timestamps.</td></tr>
+<tr><td><code>program_categories</code></td><td>Published release metadata for SM, PC, and SVT.</td><td>Version, ZIP name, file count, total bytes, update time, updater.</td></tr>
+<tr><td><code>program_files</code></td><td>Metadata for files belonging to a published category version.</td><td>Category, subject, version, name, relative path, storage key, URL, MIME type, size, sort order.</td></tr>
+</table>
+<h3>8.3 Version replacement</h3>
+<p>Replacing a category deletes the previous category file metadata, inserts the new file metadata, and upserts the category release record inside a database transaction. Catalog reads return only files matching the active release version.</p>
+<h3>8.4 Object storage</h3>
+<p>File bytes are stored in object storage. The database stores references and metadata rather than binary file content. PDF reads retrieve the stored object server-side and return its bytes as base64 to the PDF reader query.</p>
+
+<h2>9. Technical Architecture</h2>
+<table><tr><th>Layer</th><th>Technology or responsibility</th></tr>
+<tr><td>Client</td><td>React 19 with Vite, TypeScript, Tailwind CSS, Lucide icons, and responsive CSS.</td></tr>
+<tr><td>Navigation</td><td>Wouter route switching with the main workspace at the default route and administration at <code>/admin/program</code>.</td></tr>
+<tr><td>API contract</td><td>tRPC procedures for catalog reads, file reads, authentication, status, upload preparation, and archive publishing.</td></tr>
+<tr><td>Server</td><td>Express-based server entry point with Manus runtime integration and a same-origin raw binary archive endpoint.</td></tr>
+<tr><td>Database</td><td>Drizzle ORM over MySQL/TiDB.</td></tr>
+<tr><td>Document rendering</td><td>PDF.js with a dedicated worker and canvas rendering.</td></tr>
+<tr><td>Storage</td><td>Object storage references and server-side storage read/write helpers.</td></tr>
+<tr><td>Validation</td><td>Zod input schemas, archive safety checks, type checking, Vitest tests, and production build validation.</td></tr>
+</table>
+<h3>9.1 Main source modules</h3>
+<ul><li><code>client/src/pages/Home.tsx</code> contains the main workspace shell, user screens, Program navigation, and PDF viewer integration.</li><li><code>client/src/pages/AdminProgram.tsx</code> contains the administration interface and raw ZIP upload client flow.</li><li><code>shared/program.ts</code> defines categories, subjects, folder order, limits, catalog types, recent PDF history, and Back-navigation helpers.</li><li><code>shared/pdfViewer.ts</code> defines zoom, pinch, scroll-anchor, initial-position, and render-window calculations.</li><li><code>server/routers/program.ts</code> defines Program catalog, file, status, and administrative upload procedures.</li><li><code>server/programService.ts</code> validates and extracts ZIP archives and prepares published storage files.</li><li><code>server/db.ts</code> provides user, catalog, file, release, and category replacement operations.</li><li><code>drizzle/schema.ts</code> defines the database tables and indexes.</li><li><code>server/_core/index.ts</code> contains the server entry point and same-origin archive upload endpoint.</li></ul>
+
+<h2>10. Reliability, Validation, and Error Handling</h2>
+<h3>10.1 Client states</h3>
+<p>The interface provides explicit loading indicators, empty states, retry actions, permission gates, upload progress stages, toast feedback, and reader error states. Error boundaries are included around the application shell.</p>
+<h3>10.2 Archive safety</h3>
+<p>The archive pipeline limits compressed ZIP size to 200 MB, total uncompressed bytes to 400 MB, individual file size to 200 MB, and total file count to 800. It rejects unsafe archive paths and invalid or missing subject structures.</p>
+<h3>10.3 Automated tests</h3>
+<p>The verified project test suite contains 25 passing tests across seven test files. Coverage includes authentication logout behavior, administrator authorization, archive validation and publication behavior, storage proxy behavior, PDF viewer calculations, and Program folder constants and helpers.</p>
+<h3>10.4 Build verification</h3>
+<p>TypeScript checking passes with <code>pnpm check</code>. The full test suite passes with <code>pnpm test</code>. The production client and server bundle succeeds with <code>pnpm build</code>. The project checkpoint is <code>1e639bda</code>.</p>
+
+<h2>11. Limits and Operational Notes</h2>
+<ul><li>The current personal planning data is browser-local rather than synchronized across devices.</li><li>The PDF file query returns document bytes as base64 after the server reads the object from storage. This is suitable for the current reader flow but is not a streaming PDF protocol.</li><li>Very large PDFs are handled through lazy page rendering and canvas eviction, but device memory and browser capabilities still impose practical limits.</li><li>The exam countdown uses a fixed target date of 4 June 2027.</li><li>The administration pipeline supports the three defined categories and five defined subjects. Changes to those constants require coordinated updates to shared types, validation, database enums, and UI.</li><li>The application uses the current project’s object storage and Manus authentication environment variables. Deployment requires those configured services to remain available.</li></ul>
+
+<h2>12. Source Map and References</h2>
+<p>This documentation is based on the current project source and verified project state. The most relevant internal references are listed below.</p>
+<table><tr><th>Reference</th><th>Location</th><th>Use</th></tr>
+<tr><td>[1]</td><td><code>client/src/pages/Home.tsx</code></td><td>Main workspace screens, navigation, Program view, and PDF reader integration.</td></tr>
+<tr><td>[2]</td><td><code>client/src/pages/AdminProgram.tsx</code></td><td>Administrator interface and ZIP synchronization client flow.</td></tr>
+<tr><td>[3]</td><td><code>shared/program.ts</code></td><td>Program hierarchy, limits, catalog types, and navigation helpers.</td></tr>
+<tr><td>[4]</td><td><code>shared/pdfViewer.ts</code></td><td>PDF zoom, anchoring, scrolling, and virtualization calculations.</td></tr>
+<tr><td>[5]</td><td><code>server/routers/program.ts</code></td><td>Program API procedures and authorization boundaries.</td></tr>
+<tr><td>[6]</td><td><code>server/programService.ts</code></td><td>ZIP validation, extraction, storage, and publication workflow.</td></tr>
+<tr><td>[7]</td><td><code>server/db.ts</code> and <code>drizzle/schema.ts</code></td><td>Database operations and schema.</td></tr>
+<tr><td>[8]</td><td><code>shared/*.test.ts</code> and <code>server/*.test.ts</code></td><td>Automated regression coverage.</td></tr>
+</table>
+<div class="callout"><strong>Document status.</strong> This is a feature and architecture description of the implementation present at checkpoint <code>1e639bda</code>. It should be updated when application behavior, data contracts, or deployment configuration changes.</div>
+</body>
+</html>

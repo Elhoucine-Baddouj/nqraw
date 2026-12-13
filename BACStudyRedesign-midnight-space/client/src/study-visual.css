@@ -1,0 +1,647 @@
+/*
+ * BAC Study Workspace — study-first visual refinement
+ * Awwwards reference: FLEX STUDY (learning paths, strong hierarchy, interactive
+ * entry points). Reinterpreted for a calm study workspace using the existing
+ * navy, blue, white, and cool blue-gray palette; no feature or content changes.
+ */
+:root {
+  --study-radius-card: 18px;
+  --study-radius-control: 12px;
+  --study-shadow-card: 0 10px 28px color-mix(in srgb, var(--navy) 7%, transparent);
+  --study-shadow-float: 0 20px 48px color-mix(in srgb, var(--navy) 13%, transparent);
+}
+
+.app-shell {
+  background:
+    radial-gradient(circle at 95% 0, color-mix(in srgb, var(--aqua) 7%, transparent), transparent 25%),
+    var(--bg);
+}
+.app-header {
+  border-bottom-color: color-mix(in srgb, var(--line) 85%, transparent);
+  box-shadow: 0 3px 16px color-mix(in srgb, var(--navy) 5%, transparent);
+}
+.nav-link { border-radius: 12px; }
+.nav-link.active { box-shadow: inset 0 -2px 0 var(--aqua); }
+
+/* A focused, high-contrast welcome moment without replacing existing actions. */
+.welcome-card {
+  min-height: 278px;
+  padding: clamp(28px, 4vw, 46px);
+  border: 1px solid color-mix(in srgb, var(--navy-2) 28%, var(--navy));
+  border-radius: 24px;
+  background: linear-gradient(118deg, var(--navy) 0%, color-mix(in srgb, var(--navy) 30%, var(--navy-2)) 68%, var(--navy-2) 100%);
+  box-shadow: var(--study-shadow-float);
+}
+.welcome-card::after {
+  width: clamp(360px, 40vw, 500px);
+  height: clamp(360px, 40vw, 500px);
+  top: -62%;
+  right: -7%;
+  border-color: color-mix(in srgb, white 24%, transparent);
+  box-shadow: 0 0 0 36px color-mix(in srgb, white 6%, transparent), 0 0 0 76px color-mix(in srgb, white 4%, transparent);
+}
+.welcome-copy { max-width: min(650px, 72%); }
+.welcome-copy .eyebrow { color: #c4dcff; letter-spacing: .17em; }
+.welcome-copy h1 {
+  margin: 16px 0 12px;
+  font: 800 clamp(38px, 5.2vw, 64px)/1.02 Manrope, Inter, sans-serif;
+  letter-spacing: -.055em;
+}
+.welcome-copy h1 em { color: #d4e5ff; }
+.welcome-copy p { max-width: 500px; font-size: 14px; line-height: 1.72; }
+.welcome-badge {
+  top: 24px;
+  right: 24px;
+  min-width: 122px;
+  padding: 10px 12px;
+  border-color: color-mix(in srgb, white 28%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--navy) 35%, transparent);
+  backdrop-filter: blur(10px);
+  letter-spacing: .05em;
+}
+.primary-button, .secondary-button, .ghost-button { border-radius: var(--study-radius-control); }
+.primary-button { box-shadow: 0 7px 18px color-mix(in srgb, var(--aqua) 21%, transparent); }
+.ghost-button.light { border-radius: var(--study-radius-control); background: color-mix(in srgb, white 8%, transparent); }
+.search-bar, .search-field, .input-with-icon { border-radius: 15px; }
+.search-results { border-radius: 15px; }
+
+/* Subject choices become visible, tactile learning tracks rather than a text strip. */
+.subject-quick-grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 26px;
+  border: 0;
+}
+.subject-quick-grid .quick-card,
+.subject-quick-grid .quick-card.aqua,
+.subject-quick-grid .quick-card.green,
+.subject-quick-grid .quick-card.orange,
+.subject-quick-grid .quick-card.violet,
+.subject-quick-grid .quick-card.blue {
+  min-width: 0;
+  min-height: 108px;
+  padding: 15px;
+  border: 1px solid color-mix(in srgb, var(--aqua) 15%, var(--line));
+  border-radius: 16px;
+  color: var(--navy);
+  background: color-mix(in srgb, var(--aqua-soft) 68%, var(--surface));
+  box-shadow: 0 4px 15px color-mix(in srgb, var(--navy) 3%, transparent);
+  transition: transform .18s ease, border-color .18s ease, background .18s ease, box-shadow .18s ease;
+}
+.subject-quick-grid .quick-card::before { top: 14px; right: 14px; color: var(--muted); }
+.subject-quick-grid .quick-card:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--aqua) 48%, var(--line));
+  background: color-mix(in srgb, var(--aqua-soft) 88%, var(--surface));
+  box-shadow: var(--study-shadow-card);
+}
+.subject-quick-grid .quick-card > span {
+  width: 36px;
+  height: 36px;
+  margin-bottom: 5px;
+  border-radius: 11px;
+  color: var(--navy-2);
+  background: var(--surface);
+}
+.subject-quick-grid .quick-card b { color: var(--navy); font: 750 14px Manrope, Inter, sans-serif; }
+.subject-quick-grid .quick-card small { color: var(--muted); font-size: 9px; letter-spacing: .06em; }
+
+.section-heading { margin-top: 30px; margin-bottom: 13px; }
+.section-heading h2 { font: 800 22px/1.15 Manrope, Inter, sans-serif; letter-spacing: -.035em; }
+.surface-card, .stat-card, .list-row, .task-row, .file-row, .subject-card, .pulse-card, .recent-pdf-card {
+  border: 1px solid var(--line);
+  border-radius: var(--study-radius-card);
+}
+.surface-card { padding: 21px; box-shadow: var(--study-shadow-card); }
+.stat-card { border-radius: 15px; }
+.recent-pdf-grid { gap: 10px; }
+.recent-pdf-card, .program-file-row, .subject-card, .file-row, .task-row, .list-row { border-radius: 14px; }
+.recent-pdf-icon, .subject-emblem, .subject-emblem.aqua, .subject-emblem.green, .subject-emblem.orange, .subject-emblem.violet, .subject-emblem.blue { border-radius: 11px; }
+
+/* Keep the next-session callout distinct, then group secondary tools as quick actions. */
+.pulse-card, .pulse-card.live, .pulse-card.completed {
+  min-height: 88px;
+  border: 1px solid color-mix(in srgb, var(--navy-2) 24%, var(--navy));
+  border-radius: 16px;
+  color: #fff;
+  background: linear-gradient(110deg, var(--navy), color-mix(in srgb, var(--navy) 60%, var(--navy-2)));
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--navy) 12%, transparent);
+}
+.pulse-card:hover { border-color: var(--aqua); transform: translateY(-2px); }
+.pulse-card .stat-icon.blue { color: #fff; background: color-mix(in srgb, white 14%, transparent); }
+.pulse-copy small { color: #c4dcff; }
+.pulse-copy strong, .pulse-card.completed .pulse-copy strong { color: #fff; }
+.pulse-copy span { color: color-mix(in srgb, white 74%, transparent); }
+.pulse-card > svg { color: #c4dcff; }
+.countdown-card {
+  min-height: 142px;
+  padding: 24px 28px;
+  border: 1px solid color-mix(in srgb, white 12%, transparent);
+  border-radius: 20px;
+  color: #fff;
+  background: linear-gradient(110deg, var(--navy), var(--navy-2));
+  box-shadow: var(--study-shadow-card);
+}
+.countdown-eyebrow { color: #c4dcff; }
+.countdown-card h2, .countdown-number, .countdown-number strong { color: #fff; }
+.countdown-card p, .countdown-number span { color: color-mix(in srgb, white 70%, transparent); }
+.home-tools-card {
+  padding: 19px 20px 20px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--study-shadow-card);
+}
+.home-tools-grid { gap: 9px; border: 0; }
+.home-tools-grid button,
+.home-tools-grid button:nth-child(2),
+.home-tools-grid button:last-child {
+  min-height: 70px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  color: var(--navy-2);
+  background: var(--surface-soft);
+  text-align: left;
+}
+.home-tools-grid button:hover {
+  border-color: color-mix(in srgb, var(--aqua) 42%, var(--line));
+  background: var(--aqua-soft);
+}
+.home-tools-grid button strong { color: var(--navy); }
+.home-tools-grid button small { color: var(--muted); }
+
+/* Carry the same soft-edged, accessible component language across app areas. */
+.date-strip, .focus-hero { border-radius: 20px; box-shadow: var(--study-shadow-card); }
+.focus-hero { background: linear-gradient(125deg, var(--navy), color-mix(in srgb, var(--navy) 30%, var(--navy-2)) 75%, var(--navy-2)); }
+.preset, .form-grid input, .form-grid select, .form-inline input, .task-form input, .drop-zone,
+.file-icon, .setting-icon, .empty-icon, .category-chip, .program-category-tabs,
+.program-category-tabs button, .program-file-icon, .subject-emblem { border-radius: 11px; }
+.program-category-bar, .subject-card, .settings-card, .about-card, .login-card { border-radius: 17px; }
+.program-category-bar, .subject-card, .about-card { box-shadow: var(--study-shadow-card); }
+.list-row, .task-row, .file-row, .program-file-row { border-radius: 14px; }
+
+/* The sign-in screen is the first touchpoint: quieter, clearer, and still familiar. */
+.login-shell {
+  background:
+    radial-gradient(circle at 82% 12%, color-mix(in srgb, var(--aqua) 12%, transparent), transparent 27%),
+    radial-gradient(circle at 12% 88%, color-mix(in srgb, var(--navy-2) 8%, transparent), transparent 30%),
+    var(--bg);
+}
+.login-card {
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--aqua) 17%, var(--line));
+  border-radius: 24px;
+  box-shadow: var(--study-shadow-float);
+}
+.login-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background: linear-gradient(90deg, var(--navy), var(--aqua), color-mix(in srgb, var(--aqua) 15%, white));
+}
+.login-copy h1 { font: 800 36px/1.05 Manrope, Inter, sans-serif; letter-spacing: -.045em; }
+.login-form input { min-height: 50px; border-radius: 12px; background: var(--surface-soft); }
+.login-form .primary-button { min-height: 50px; }
+.login-caption { line-height: 1.6; }
+
+.dark .app-shell {
+  background:
+    radial-gradient(circle at 95% 0, color-mix(in srgb, var(--aqua) 9%, transparent), transparent 26%),
+    var(--bg);
+}
+.dark .subject-quick-grid .quick-card,
+.dark .subject-quick-grid .quick-card.aqua,
+.dark .subject-quick-grid .quick-card.green,
+.dark .subject-quick-grid .quick-card.orange,
+.dark .subject-quick-grid .quick-card.violet,
+.dark .subject-quick-grid .quick-card.blue { color: var(--ink); background: color-mix(in srgb, var(--surface) 88%, var(--aqua)); }
+.dark .subject-quick-grid .quick-card b, .dark .home-tools-grid button strong { color: var(--ink); }
+.dark .subject-quick-grid .quick-card > span { color: var(--aqua); background: var(--surface); }
+.dark .home-tools-card { border-color: var(--line); background: var(--surface); }
+.dark .home-tools-grid button, .dark .home-tools-grid button:nth-child(2), .dark .home-tools-grid button:last-child { border-color: var(--line); background: var(--surface-soft); }
+.dark .home-tools-grid button:hover { background: color-mix(in srgb, var(--surface) 84%, var(--aqua)); }
+.dark .login-shell { background: radial-gradient(circle at 80% 10%, color-mix(in srgb, var(--aqua) 13%, transparent), transparent 30%), var(--bg); }
+
+@media (max-width: 1024px) {
+  .subject-quick-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .home-tools-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .welcome-card { min-height: 340px; padding: 66px 23px 25px; border-radius: 22px; }
+  .welcome-copy { max-width: 100%; }
+  .welcome-copy h1 { margin-top: 18px; font-size: clamp(38px, 9vw, 52px); }
+  .welcome-copy p { font-size: 12px; }
+  .welcome-badge { top: 16px; right: 16px; min-width: 112px; }
+  .welcome-card::after { width: 340px; height: 340px; top: -32%; right: -44%; }
+  .subject-quick-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .subject-quick-grid .quick-card { min-height: 100px; padding: 12px 10px; }
+  .surface-card { padding: 17px; }
+  .countdown-card { min-height: 132px; padding: 20px; }
+  .home-tools-card { padding: 15px; }
+  .login-card { border-radius: 21px; }
+}
+@media (max-width: 520px) {
+  .main-content { padding-inline: 12px; }
+  .welcome-card { min-height: 352px; padding: 62px 18px 22px; }
+  .welcome-copy h1 { font-size: clamp(36px, 10vw, 48px); }
+  .welcome-actions { display: grid; grid-template-columns: 1fr; }
+  .welcome-actions button { width: 100%; }
+  .subject-quick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-tools-grid { grid-template-columns: 1fr; }
+  .home-tools-grid button, .home-tools-grid button:nth-child(2), .home-tools-grid button:last-child { min-height: 62px; }
+  .countdown-card { align-items: center; flex-direction: row; gap: 12px; padding: 18px; }
+  .countdown-number { align-self: center; gap: 5px; }
+  .countdown-number strong { font-size: 54px; }
+  .login-card { padding: 29px 22px; }
+  .login-copy { margin-top: 32px; }
+  .login-copy h1 { font-size: 31px; }
+}
+
+/* Dark mode only: quiet charcoal surfaces and grayscale accents, matching the supplied reference. */
+.dark {
+  --bg: #141414;
+  --surface: #1d1d1d;
+  --surface-soft: #252525;
+  --ink: #f2f2f2;
+  --muted: #a6a6a6;
+  --line: #353535;
+  --navy: #191919;
+  --navy-2: #bdbdbd;
+  --aqua: #c4c4c4;
+  --aqua-soft: #2b2b2b;
+  --mint: #d3d3d3;
+  --orange: #bcbcbc;
+  --violet: #b4b4b4;
+  --shadow: 0 1px 3px rgba(0, 0, 0, .32);
+  --ui-shadow-card: 0 8px 26px rgba(0, 0, 0, .22);
+  --ui-shadow-float: 0 18px 48px rgba(0, 0, 0, .3);
+}
+
+.dark .app-shell { background: var(--bg); }
+.dark .app-header,
+.dark .side-menu { background: color-mix(in srgb, var(--surface) 96%, transparent); }
+.dark .nav-link:hover,
+.dark .nav-link.active,
+.dark .drawer-link.active,
+.dark .bottom-link.active { color: var(--ink); background: var(--aqua-soft); }
+.dark .bottom-link.active::before { background: var(--aqua); }
+.dark .icon-button:hover { color: var(--ink); background: var(--aqua-soft); }
+
+.dark .welcome-card,
+.dark .focus-hero {
+  border-color: var(--line);
+  color: var(--ink);
+  background: linear-gradient(120deg, #202020, #2b2b2b);
+  box-shadow: var(--ui-shadow-card);
+}
+.dark .welcome-copy .eyebrow,
+.dark .welcome-copy h1 em,
+.dark .countdown-eyebrow { color: #d0d0d0; }
+.dark .welcome-copy p,
+.dark .focus-hero p { color: #c0c0c0; }
+.dark .timer-ring:before { background: #252525; }
+.dark .date-strip { color: var(--ink); background: #222; }
+.dark .event-line { background: #858585; }
+
+.dark .pulse-card,
+.dark .pulse-card.live,
+.dark .pulse-card.completed {
+  border-color: var(--line);
+  color: var(--ink);
+  background: linear-gradient(105deg, #202020, #292929);
+  box-shadow: none;
+}
+.dark .pulse-copy small,
+.dark .pulse-card > svg { color: #c5c5c5; }
+.dark .pulse-copy strong,
+.dark .pulse-card.completed .pulse-copy strong { color: var(--ink); }
+.dark .pulse-copy span { color: #b8b8b8; }
+.dark .countdown-card {
+  border-color: var(--line);
+  color: var(--ink);
+  background: linear-gradient(105deg, #202020, #292929);
+  box-shadow: none;
+}
+.dark .countdown-card h2,
+.dark .countdown-number,
+.dark .countdown-number strong { color: var(--ink); }
+.dark .countdown-card p,
+.dark .countdown-number span { color: var(--muted); }
+
+.dark .quick-card,
+.dark .quick-card.aqua,
+.dark .quick-card.green,
+.dark .quick-card.orange,
+.dark .quick-card.violet,
+.dark .quick-card.blue,
+.dark .subject-quick-grid .quick-card,
+.dark .subject-quick-grid .quick-card.aqua,
+.dark .subject-quick-grid .quick-card.green,
+.dark .subject-quick-grid .quick-card.orange,
+.dark .subject-quick-grid .quick-card.violet,
+.dark .subject-quick-grid .quick-card.blue {
+  border-color: var(--line);
+  color: var(--ink);
+  background: var(--surface);
+}
+.dark .quick-card > span,
+.dark .subject-quick-grid .quick-card > span { color: var(--ink); background: var(--surface-soft); }
+.dark .quick-card b,
+.dark .quick-card small,
+.dark .subject-quick-grid .quick-card b,
+.dark .subject-quick-grid .quick-card small { color: var(--ink); }
+.dark .surface-card,
+.dark .stat-card,
+.dark .subject-card,
+.dark .recent-pdf-card,
+.dark .home-tools-card,
+.dark .home-tools-grid button,
+.dark .home-tools-grid button:nth-child(2),
+.dark .home-tools-grid button:last-child,
+.dark .program-category-bar { border-color: var(--line); background: var(--surface); }
+.dark .home-tools-grid button:hover,
+.dark .subject-quick-grid .quick-card:hover,
+.dark .program-folder-card:hover { background: var(--surface-soft); }
+.dark .program-category-tabs button.active {
+  color: #171717;
+  background: #d0d0d0;
+  box-shadow: none;
+}
+.dark .category-chip { color: var(--ink); background: var(--surface-soft); }
+.dark .program-file-row:hover { border-color: #858585; }
+.dark .drop-zone.dragging,
+.dark .admin-drop-zone.dragging { border-color: var(--aqua); background: var(--surface-soft); }
+
+.dark .primary-button {
+  color: #171717;
+  background: #d0d0d0;
+  box-shadow: none;
+}
+.dark .primary-button:hover { filter: brightness(1.06); }
+.dark .secondary-button { color: var(--ink); background: var(--aqua-soft); }
+.dark .pdf-focus-timer,
+.dark .pdf-focus-start,
+.dark .pdf-focus-timer.complete {
+  border-color: #505050;
+  color: var(--ink);
+  background: var(--surface-soft);
+}
+.dark .alarm-icon { color: var(--ink); background: #555; }
+.dark .status-dot,
+.dark .sync-live-dot {
+  background: #bdbdbd;
+  box-shadow: 0 0 0 4px rgba(189, 189, 189, .13);
+}
+.dark .login-shell { background: var(--bg); }
+.dark .login-glow-one,
+.dark .login-glow-two { filter: grayscale(1); opacity: .22; }
+.dark .login-card { border-color: var(--line); background: var(--surface); }
+.dark .login-card::before { background: linear-gradient(90deg, #777, #d0d0d0, #777); }
+.dark .login-copy h1 em { color: #d0d0d0; }
+.dark .login-form input { color: var(--ink); background: var(--surface-soft); }
+.dark .setting-row.danger .setting-icon { color: #d0d0d0; background: var(--surface-soft); }
+.dark .pdfjs-reader,
+.dark .pdfjs-toolbar,
+.dark .pdf-viewer { background: #171717; }
+
+/* Dark-mode icon accents only; keep the charcoal surfaces grayscale. */
+.dark svg.lucide {
+  color: #65a2ff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .subject-quick-grid .quick-card, .home-tools-grid button, .pulse-card { transition: none; }
+}
+
+/* Daylight study theme: crisp paper surfaces, cool blue-gray canvas, and blue study accents.
+   Every rule is scoped to light mode so the charcoal dark theme remains untouched. */
+html:not(.dark) {
+  --study-shadow-card: 0 8px 24px rgba(22, 61, 121, .065);
+  --study-shadow-float: 0 18px 42px rgba(22, 61, 121, .10);
+  --ui-editorial-rule: rgba(25, 64, 126, .12);
+  --ui-editorial-soft: #edf4ff;
+}
+
+html:not(.dark) .app-shell {
+  background:
+    radial-gradient(ellipse at 92% 0, rgba(20, 104, 237, .085), transparent 31%),
+    linear-gradient(90deg, rgba(9, 44, 112, .022) 1px, transparent 1px),
+    linear-gradient(rgba(9, 44, 112, .022) 1px, transparent 1px),
+    var(--bg);
+  background-size: auto, 64px 64px, 64px 64px, auto;
+}
+html:not(.dark) .app-header {
+  border-bottom-color: rgba(25, 64, 126, .12);
+  background: rgba(255, 255, 255, .92);
+  box-shadow: 0 3px 16px rgba(22, 61, 121, .045);
+}
+html:not(.dark) .nav-link.active {
+  color: #124fba;
+  background: #edf4ff;
+}
+html:not(.dark) .icon-button:hover {
+  color: #145de0;
+  border-color: #d6e4f7;
+  background: #edf4ff;
+}
+
+/* Bright welcome panel: a distinctive study surface instead of a second dark block. */
+html:not(.dark) .welcome-card {
+  min-height: 286px;
+  border: 1px solid #d8e5f7;
+  border-left: 4px solid #145de0;
+  border-radius: 20px;
+  color: #102f68;
+  background: linear-gradient(112deg, #ffffff 0%, #f8fbff 53%, #eaf2ff 100%);
+  box-shadow: 0 16px 38px rgba(22, 61, 121, .08);
+}
+html:not(.dark) .welcome-card::before {
+  background:
+    linear-gradient(90deg, transparent 49.8%, rgba(20, 93, 224, .10) 50%, transparent 50.2%),
+    linear-gradient(transparent 49.8%, rgba(20, 93, 224, .10) 50%, transparent 50.2%),
+    repeating-linear-gradient(0deg, transparent 0 47px, rgba(20, 93, 224, .065) 48px, transparent 49px),
+    repeating-linear-gradient(90deg, transparent 0 47px, rgba(20, 93, 224, .065) 48px, transparent 49px);
+}
+html:not(.dark) .welcome-card::after {
+  border-color: rgba(20, 93, 224, .16);
+  box-shadow: 0 0 0 34px rgba(20, 93, 224, .035), 0 0 0 72px rgba(20, 93, 224, .025), 0 0 0 124px rgba(20, 93, 224, .018);
+}
+html:not(.dark) .welcome-copy .eyebrow { color: #145de0; }
+html:not(.dark) .welcome-copy h1 { color: #092c70; }
+html:not(.dark) .welcome-copy h1 em { color: #145de0; }
+html:not(.dark) .welcome-copy p { color: #617694; }
+html:not(.dark) .welcome-badge {
+  border-color: #d3e1f4;
+  color: #1453b8;
+  background: rgba(255, 255, 255, .82);
+  box-shadow: 0 6px 18px rgba(22, 61, 121, .06);
+  backdrop-filter: blur(10px);
+}
+html:not(.dark) .welcome-badge strong { color: #092c70; }
+html:not(.dark) .ghost-button.light {
+  border-color: #d1e0f4;
+  color: #123f86;
+  background: rgba(255, 255, 255, .74);
+}
+html:not(.dark) .ghost-button.light:hover { background: #fff; border-color: #9dbce8; }
+
+/* Strong blue icon chips and calm surfaces help students scan without adding color noise. */
+html:not(.dark) .subject-quick-grid .quick-card,
+html:not(.dark) .subject-quick-grid .quick-card.aqua,
+html:not(.dark) .subject-quick-grid .quick-card.green,
+html:not(.dark) .subject-quick-grid .quick-card.orange,
+html:not(.dark) .subject-quick-grid .quick-card.violet,
+html:not(.dark) .subject-quick-grid .quick-card.blue {
+  border-color: #d9e6f7;
+  background: linear-gradient(145deg, #fff, #f2f7ff);
+  box-shadow: 0 4px 14px rgba(22, 61, 121, .035);
+}
+html:not(.dark) .subject-quick-grid .quick-card:hover {
+  border-color: #9dbce8;
+  background: linear-gradient(145deg, #fff, #eaf2ff);
+  box-shadow: 0 10px 24px rgba(22, 61, 121, .085);
+}
+html:not(.dark) .subject-quick-grid .quick-card > span,
+html:not(.dark) .stat-icon,
+html:not(.dark) .card-icon,
+html:not(.dark) .file-icon,
+html:not(.dark) .setting-icon,
+html:not(.dark) .empty-icon,
+html:not(.dark) .recent-pdf-icon,
+html:not(.dark) .program-file-icon {
+  color: #145de0;
+  background: #e8f1ff;
+}
+html:not(.dark) .subject-quick-grid .quick-card b,
+html:not(.dark) .subject-card strong { color: #092c70; }
+html:not(.dark) .surface-card,
+html:not(.dark) .home-tools-card,
+html:not(.dark) .countdown-card,
+html:not(.dark) .recent-pdf-card,
+html:not(.dark) .subject-card,
+html:not(.dark) .stat-card,
+html:not(.dark) .program-category-bar {
+  border-color: #dce6f4;
+  background-color: #fff;
+  box-shadow: var(--study-shadow-card);
+}
+html:not(.dark) .home-tools-grid button {
+  border-color: #e0e9f6;
+  color: #145de0;
+  background: #f7faff;
+}
+html:not(.dark) .home-tools-grid button:hover { border-color: #a9c4ed; background: #edf4ff; }
+
+/* Study pulse is an informative callout, while the countdown stays bright and readable. */
+html:not(.dark) .pulse-card,
+html:not(.dark) .pulse-card.live,
+html:not(.dark) .pulse-card.completed {
+  border: 1px solid #d5e3f6;
+  border-radius: 16px;
+  color: #102f68;
+  background: linear-gradient(105deg, #fff, #f0f6ff);
+  box-shadow: 0 8px 22px rgba(22, 61, 121, .06);
+}
+html:not(.dark) .pulse-card.live { border-color: #9bbced; background: linear-gradient(105deg, #eaf2ff, #f8fbff); }
+html:not(.dark) .pulse-card .stat-icon.blue { color: #145de0; background: #dceaff; }
+html:not(.dark) .pulse-copy small,
+html:not(.dark) .pulse-card > svg { color: #145de0; }
+html:not(.dark) .pulse-copy strong,
+html:not(.dark) .pulse-card.completed .pulse-copy strong { color: #092c70; }
+html:not(.dark) .pulse-copy span { color: #667b99; }
+html:not(.dark) .countdown-card {
+  border: 1px solid #d6e4f7;
+  border-left: 4px solid #145de0;
+  border-radius: 18px;
+  color: #102f68;
+  background: linear-gradient(108deg, #fff, #edf4ff);
+}
+html:not(.dark) .countdown-eyebrow { color: #2469cf; }
+html:not(.dark) .countdown-card h2 { color: #092c70; }
+html:not(.dark) .countdown-card p { color: #667b99; }
+html:not(.dark) .countdown-number,
+html:not(.dark) .countdown-number strong { color: #145de0; }
+html:not(.dark) .countdown-number span { color: #667b99; }
+
+/* Keep the timer and planner distinct, but make their light-mode controls feel at home. */
+html:not(.dark) .focus-hero {
+  border: 1px solid #d8e5f7;
+  color: #102f68;
+  background: linear-gradient(145deg, #fff, #eaf2ff);
+  box-shadow: var(--study-shadow-card);
+}
+html:not(.dark) .focus-hero h1 { color: #092c70; }
+html:not(.dark) .focus-hero p { color: #667b99; }
+html:not(.dark) .timer-ring { background: conic-gradient(#145de0 var(--progress), #dce7f6 0); }
+html:not(.dark) .timer-ring::before { background: #fff; box-shadow: inset 0 0 0 1px #e1eaf6; }
+html:not(.dark) .timer-ring strong { color: #092c70; }
+html:not(.dark) .timer-ring span { color: #7184a0; }
+html:not(.dark) .date-strip {
+  border: 1px solid #d8e5f7;
+  color: #092c70;
+  background: linear-gradient(110deg, #fff, #edf4ff);
+  box-shadow: var(--study-shadow-card);
+}
+html:not(.dark) .date-strip span { color: #145de0; }
+html:not(.dark) .date-strip small { color: #7184a0; }
+html:not(.dark) .primary-button { background: linear-gradient(135deg, #145de0, #287cf0); }
+html:not(.dark) .secondary-button { color: #124fba; border-color: #d4e2f5; background: #eaf2ff; }
+html:not(.dark) .form-grid input,
+html:not(.dark) .form-grid select,
+html:not(.dark) .form-inline input,
+html:not(.dark) .task-form input,
+html:not(.dark) .deadline-form input,
+html:not(.dark) .deadline-form select,
+html:not(.dark) .notes-card textarea,
+html:not(.dark) .login-form input { border-color: #dce6f4; background: #f8fbff; }
+html:not(.dark) .form-grid input:focus,
+html:not(.dark) .form-grid select:focus,
+html:not(.dark) .form-inline input:focus,
+html:not(.dark) .task-form input:focus,
+html:not(.dark) .deadline-form input:focus,
+html:not(.dark) .deadline-form select:focus,
+html:not(.dark) .login-form input:focus { border-color: #6a9be4; }
+html:not(.dark) .bottom-nav { background: rgba(255, 255, 255, .94); }
+html:not(.dark) .bottom-link.active { color: #124fba; background: #eaf2ff; }
+
+@media (max-width: 760px) {
+  html:not(.dark) .app-shell { background-size: auto, 48px 48px, 48px 48px, auto; }
+  html:not(.dark) .welcome-card { border-radius: 19px; }
+}
+
+html:not(.dark) .focus-hero .eyebrow { color: #145de0; }
+
+
+/* NQraw brand lockup uses the supplied wordmark artwork for the active theme. */
+.brand-logo-lockup {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  line-height: 0;
+}
+.brand-logo-lockup .brand-logo {
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.brand-logo-lockup .brand-logo--dark { display: none; }
+html.dark .brand-logo-lockup .brand-logo--light { display: none; }
+html.dark .brand-logo-lockup .brand-logo--dark { display: block; }
+.admin-brand .brand-logo-lockup .brand-logo {
+  width: 128px;
+  height: 62px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+@media (max-width: 760px) {
+  .app-header .brand-logo { width: 82px; height: 42px; }
+}
+
+/* The admin navigation stays navy in either app theme, so its logo always uses the bright wordmark. */
+.admin-sidebar .brand-logo-lockup .brand-logo--light { display: none; }
+.admin-sidebar .brand-logo-lockup .brand-logo--dark { display: block; }

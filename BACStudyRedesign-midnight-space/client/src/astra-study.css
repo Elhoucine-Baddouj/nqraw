@@ -1,0 +1,2426 @@
+/*
+ * BAC Study — Astra-inspired study atmosphere.
+ * Keeps the NQraw/BAC identity, app structure, and every control intact while
+ * translating Astra's midnight canvas, violet aurora, and star motifs into a
+ * calm, readable study workspace.
+ */
+
+:root {
+  color-scheme: light;
+  --bg: #f5f4fa;
+  --surface: #ffffff;
+  --surface-soft: #f8f7fc;
+  --ink: #242238;
+  --muted: #77758c;
+  --line: #e5e2ef;
+  --navy: #17152a;
+  --navy-2: #6359d8;
+  --aqua: #7869ee;
+  --aqua-soft: #efedff;
+  --mint: #c8c0ff;
+  --orange: #e9bc68;
+  --violet: #8d7bff;
+  --shadow: 0 12px 34px rgba(38, 31, 83, 0.07);
+  --radius: 20px;
+  --ease: cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+html.dark {
+  color-scheme: dark;
+}
+.dark {
+  --bg: #09090f;
+  --surface: #12121a;
+  --surface-soft: #191923;
+  --ink: #f3f1fb;
+  --muted: #a6a3b6;
+  --line: rgba(231, 226, 255, 0.11);
+  --navy: #09090f;
+  --navy-2: #a297ff;
+  --aqua: #a091ff;
+  --aqua-soft: rgba(142, 123, 255, 0.15);
+  --mint: #d4ccff;
+  --orange: #f3ce7a;
+  --violet: #a18cff;
+  --shadow: 0 14px 38px rgba(0, 0, 0, 0.22);
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family:
+    Inter,
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline-color: color-mix(in srgb, var(--aqua) 42%, transparent);
+}
+
+/* A faint, fixed constellation sits behind—not on top of—the working surfaces. */
+.app-shell {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(
+      ellipse at 88% 0%,
+      rgba(129, 111, 238, 0.1),
+      transparent 27%
+    ),
+    radial-gradient(
+      ellipse at 2% 33%,
+      rgba(184, 164, 255, 0.09),
+      transparent 24%
+    ),
+    var(--bg);
+}
+.app-shell::before {
+  position: fixed;
+  z-index: 0;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  opacity: 0.43;
+  background-image:
+    radial-gradient(
+      1.5px 1.5px at 8% 13%,
+      color-mix(in srgb, var(--aqua) 50%, transparent) 55%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 27% 31%,
+      color-mix(in srgb, var(--orange) 62%, transparent) 55%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 71% 14%,
+      color-mix(in srgb, var(--aqua) 55%, transparent) 55%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1.5px 1.5px at 91% 43%,
+      color-mix(in srgb, var(--violet) 48%, transparent) 55%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 61% 78%,
+      color-mix(in srgb, var(--orange) 48%, transparent) 55%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 17% 86%,
+      color-mix(in srgb, var(--aqua) 42%, transparent) 55%,
+      transparent 100%
+    );
+  background-repeat: no-repeat;
+}
+.dark .app-shell::before {
+  opacity: 0.66;
+}
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+.main-content {
+  position: relative;
+  z-index: 1;
+}
+.app-header {
+  border-color: color-mix(in srgb, var(--line) 84%, transparent);
+  background: color-mix(in srgb, var(--surface) 84%, transparent);
+  box-shadow: 0 5px 25px color-mix(in srgb, var(--navy) 7%, transparent);
+  backdrop-filter: blur(20px);
+}
+.brand-logo {
+  box-shadow: none;
+}
+.nav-link {
+  min-height: 42px;
+  border-radius: 12px;
+  transition:
+    color 0.18s ease,
+    background 0.18s ease;
+}
+.nav-link:hover,
+.nav-link.active {
+  color: var(--navy-2);
+  background: var(--aqua-soft);
+}
+.nav-link.active {
+  box-shadow: inset 0 -2px 0 var(--aqua);
+}
+.icon-button {
+  border: 1px solid transparent;
+  border-radius: 13px;
+  transition:
+    color 0.18s ease,
+    border-color 0.18s ease,
+    background 0.18s ease,
+    transform 0.18s ease;
+}
+.icon-button:hover {
+  color: var(--navy-2);
+  border-color: var(--line);
+  background: var(--aqua-soft);
+}
+.main-content {
+  width: min(1240px, 100%);
+  padding-top: clamp(22px, 3vw, 38px);
+}
+.screen {
+  animation: astra-screen-enter 0.32s var(--ease) both;
+}
+@keyframes astra-screen-enter {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Welcome: retain the existing book-orbit drawing; give it a midnight sky. */
+.welcome-card {
+  min-height: 330px;
+  padding: clamp(30px, 4.5vw, 54px);
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid rgba(191, 178, 255, 0.18);
+  border-radius: 28px;
+  color: #f7f5ff;
+  background:
+    radial-gradient(
+      ellipse at 71% 20%,
+      rgba(126, 104, 242, 0.3),
+      transparent 40%
+    ),
+    radial-gradient(
+      ellipse at 22% 110%,
+      rgba(77, 62, 158, 0.26),
+      transparent 47%
+    ),
+    linear-gradient(118deg, #0a0a12 0%, #131221 54%, #211b3b 100%);
+  box-shadow: 0 24px 64px rgba(30, 22, 79, 0.2);
+}
+.welcome-card::before {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  content: "";
+  opacity: 0.78;
+  pointer-events: none;
+  background-image:
+    radial-gradient(
+      1.5px 1.5px at 58% 19%,
+      rgba(255, 255, 255, 0.96) 55%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 68% 36%,
+      rgba(219, 210, 255, 0.9) 55%,
+      transparent 100%
+    ),
+    radial-gradient(
+      2px 2px at 87% 23%,
+      rgba(245, 209, 126, 0.94) 55%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 94% 57%,
+      rgba(255, 255, 255, 0.8) 55%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1.5px 1.5px at 76% 77%,
+      rgba(187, 173, 255, 0.92) 55%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 54% 81%,
+      rgba(255, 255, 255, 0.76) 55%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse at 77% 46%,
+      rgba(126, 104, 242, 0.16),
+      transparent 39%
+    );
+  mask-image: linear-gradient(90deg, transparent 13%, #000 57%);
+  animation: astra-star-breathe 7s ease-in-out infinite alternate;
+}
+.welcome-card::after {
+  z-index: 0;
+  top: -205px;
+  right: -115px;
+  width: 430px;
+  height: 430px;
+  border-color: rgba(222, 214, 255, 0.24);
+  box-shadow:
+    0 0 0 34px rgba(223, 214, 255, 0.045),
+    0 0 0 72px rgba(223, 214, 255, 0.035),
+    0 0 0 120px rgba(223, 214, 255, 0.025);
+}
+@keyframes astra-star-breathe {
+  from {
+    opacity: 0.52;
+  }
+  to {
+    opacity: 0.9;
+  }
+}
+.welcome-illustration {
+  z-index: 1;
+  left: 4%;
+  width: clamp(230px, 34vw, 370px);
+  opacity: 0.94;
+}
+.welcome-orbit-ring {
+  stroke: rgba(176, 157, 255, 0.34);
+}
+.welcome-orbit-ring-inner {
+  stroke: rgba(222, 215, 255, 0.27);
+}
+.welcome-orbit-dot circle {
+  fill: #f2d48b;
+  filter: drop-shadow(0 0 8px rgba(242, 212, 139, 0.8));
+}
+.welcome-spark {
+  fill: #f3d58d;
+}
+.welcome-book-halo {
+  fill: rgba(152, 130, 255, 0.12);
+  stroke: rgba(212, 200, 255, 0.62);
+}
+.welcome-book path {
+  fill: rgba(164, 143, 255, 0.12);
+  stroke: rgba(239, 234, 255, 0.94);
+}
+.welcome-copy {
+  z-index: 2;
+  width: min(600px, 58%);
+  max-width: 58%;
+  margin-left: auto;
+}
+.welcome-copy .eyebrow {
+  color: #c5baff;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+}
+.welcome-copy h1 {
+  margin: 16px 0 12px;
+  color: #fbfaff;
+  font:
+    700 clamp(39px, 5.2vw, 63px) / 0.99 Inter,
+    ui-sans-serif,
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.065em;
+}
+.welcome-copy h1 em {
+  color: #c1b4ff;
+}
+.welcome-copy p {
+  max-width: 490px;
+  color: rgba(242, 239, 255, 0.75);
+  font-size: 13px;
+  line-height: 1.72;
+}
+.welcome-copy .welcome-filiere {
+  color: #eeebff;
+  border-color: rgba(227, 219, 255, 0.25);
+  background: rgba(255, 255, 255, 0.075);
+}
+.welcome-copy .welcome-filiere strong {
+  color: #e6e0ff;
+}
+.welcome-copy .welcome-filiere span {
+  color: #fff;
+}
+.welcome-actions {
+  margin-top: 23px;
+  gap: 9px;
+}
+.welcome-badge {
+  position: absolute;
+  z-index: 3;
+  top: 22px;
+  right: auto;
+  bottom: auto;
+  left: 26px;
+  align-self: auto;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid rgba(223, 215, 255, 0.18);
+  border-radius: 999px;
+  color: #e4dfff;
+  background: rgba(18, 16, 31, 0.6);
+  font-size: 8px;
+  font-weight: 750;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  backdrop-filter: blur(10px);
+}
+.welcome-badge svg {
+  color: #f1cf7d;
+  filter: drop-shadow(0 0 8px rgba(241, 207, 125, 0.38));
+}
+.welcome-badge strong {
+  color: #fff;
+  letter-spacing: 0.04em;
+}
+
+/* Consistent violet controls and clear study surfaces. */
+.primary-button,
+.secondary-button,
+.ghost-button {
+  min-height: 44px;
+  border-radius: 13px;
+  transition:
+    transform 0.18s var(--ease),
+    color 0.18s ease,
+    border-color 0.18s ease,
+    background 0.18s ease,
+    box-shadow 0.18s ease;
+}
+.primary-button {
+  color: #fff;
+  background: linear-gradient(110deg, #6f63e5, #9380ff);
+  box-shadow: 0 8px 22px rgba(107, 92, 225, 0.24);
+}
+.primary-button:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.07);
+  box-shadow: 0 11px 28px rgba(107, 92, 225, 0.3);
+}
+.primary-button:disabled {
+  opacity: 0.62;
+  cursor: not-allowed;
+}
+.secondary-button {
+  color: var(--navy-2);
+  border: 1px solid color-mix(in srgb, var(--aqua) 22%, var(--line));
+  background: var(--aqua-soft);
+}
+.secondary-button:hover {
+  border-color: var(--aqua);
+  background: color-mix(in srgb, var(--aqua-soft) 75%, var(--surface));
+}
+.ghost-button {
+  color: var(--ink);
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.ghost-button:hover {
+  border-color: var(--aqua);
+  background: var(--aqua-soft);
+}
+.ghost-button.light {
+  color: #f4f0ff;
+  border-color: rgba(233, 226, 255, 0.27);
+  background: rgba(255, 255, 255, 0.06);
+}
+.ghost-button.light:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+.text-button {
+  color: var(--aqua);
+}
+.text-button:hover {
+  color: var(--navy-2);
+}
+.section-heading {
+  margin: 28px 0 13px;
+}
+.eyebrow {
+  color: var(--aqua);
+  font-size: 9px;
+  letter-spacing: 0.18em;
+}
+.section-heading h2 {
+  font:
+    750 22px/1.15 Inter,
+    ui-sans-serif,
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.04em;
+}
+.surface-card,
+.stat-card,
+.list-row,
+.task-row,
+.file-row,
+.subject-card,
+.pulse-card,
+.recent-pdf-card {
+  border-color: var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: none;
+}
+.surface-card {
+  padding: 20px;
+  box-shadow: var(--shadow);
+}
+.stat-card {
+  box-shadow: var(--shadow);
+}
+.stat-card strong,
+.countdown-card h2 {
+  color: var(--ink);
+}
+.stat-icon.blue,
+.stat-icon.orange,
+.stat-icon.purple,
+.card-icon.blue,
+.card-icon.orange,
+.card-icon.purple {
+  color: var(--navy-2);
+  background: var(--aqua-soft);
+}
+.quick-card,
+.quick-card.aqua,
+.quick-card.green,
+.quick-card.orange,
+.quick-card.violet,
+.quick-card.blue {
+  color: var(--navy-2);
+  border: 1px solid color-mix(in srgb, var(--aqua) 15%, var(--line));
+  border-radius: 17px;
+  background: color-mix(in srgb, var(--aqua-soft) 75%, var(--surface));
+  transition:
+    transform 0.18s var(--ease),
+    border-color 0.18s ease,
+    background 0.18s ease,
+    box-shadow 0.18s ease;
+}
+.quick-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--aqua) 52%, var(--line));
+  box-shadow: 0 12px 26px color-mix(in srgb, var(--aqua) 12%, transparent);
+}
+.quick-card > span {
+  color: var(--aqua);
+  background: var(--surface);
+}
+.quick-card b,
+.subject-card strong {
+  color: var(--ink);
+}
+.quick-card small {
+  color: var(--muted);
+}
+.subject-emblem,
+.subject-emblem.aqua,
+.subject-emblem.green,
+.subject-emblem.orange,
+.subject-emblem.violet,
+.subject-emblem.blue {
+  color: var(--navy-2);
+  background: var(--aqua-soft);
+}
+.subject-card {
+  transition:
+    transform 0.18s var(--ease),
+    border-color 0.18s ease,
+    background 0.18s ease,
+    box-shadow 0.18s ease;
+}
+.subject-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--aqua);
+  box-shadow: 0 12px 25px color-mix(in srgb, var(--aqua) 10%, transparent);
+}
+.pulse-card,
+.pulse-card.live,
+.pulse-card.completed {
+  border-color: color-mix(in srgb, var(--aqua) 24%, var(--line));
+  background: color-mix(in srgb, var(--aqua-soft) 60%, var(--surface));
+}
+.pulse-card:hover {
+  border-color: var(--aqua);
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--aqua) 10%, transparent);
+}
+.pulse-card .stat-icon.blue {
+  color: var(--navy-2);
+  background: color-mix(in srgb, var(--aqua) 12%, var(--surface));
+}
+.pulse-copy small,
+.countdown-eyebrow,
+.tag,
+.muted-label {
+  color: var(--aqua);
+}
+.pulse-copy strong {
+  color: var(--ink);
+}
+.event-line {
+  background: linear-gradient(var(--aqua), var(--violet));
+}
+.date-tile {
+  color: #725a25;
+  background: #fbf2dd;
+}
+.dark .date-tile {
+  color: #f1d58f;
+  background: rgba(237, 197, 105, 0.13);
+}
+.countdown-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 146px;
+  margin-top: 20px;
+  padding: 24px 28px;
+  border: 1px solid rgba(199, 186, 255, 0.16);
+  border-radius: 22px;
+  color: #f7f5ff;
+  background:
+    radial-gradient(
+      ellipse at 85% 15%,
+      rgba(133, 112, 246, 0.34),
+      transparent 37%
+    ),
+    linear-gradient(112deg, #10101a, #1d1836 72%, #2b2050);
+  box-shadow: 0 18px 48px rgba(39, 30, 93, 0.14);
+}
+.countdown-card > * {
+  position: relative;
+  z-index: 1;
+}
+.countdown-eyebrow {
+  color: #c5baff;
+}
+.countdown-card h2 {
+  color: #fff;
+  font-weight: 700;
+}
+.countdown-card p,
+.countdown-number span {
+  color: rgba(244, 241, 255, 0.68);
+}
+.countdown-number,
+.countdown-number strong {
+  color: #fff;
+}
+.countdown-number strong {
+  font-weight: 700;
+}
+.countdown-card::after {
+  position: absolute;
+  z-index: 0;
+  top: 18px;
+  right: 30%;
+  width: 5px;
+  height: 5px;
+  content: "";
+  border-radius: 50%;
+  background: #f3d58d;
+  box-shadow:
+    48px 24px 0 -1px rgba(255, 255, 255, 0.85),
+    96px -4px 0 -1px rgba(193, 177, 255, 0.95),
+    180px 49px 0 -1px rgba(243, 213, 141, 0.9),
+    220px -6px 0 -1px rgba(255, 255, 255, 0.76);
+  filter: drop-shadow(0 0 6px rgba(243, 213, 141, 0.45));
+}
+.home-tools-card {
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.home-tools-grid button {
+  border: 1px solid transparent;
+  border-radius: 14px;
+  color: var(--aqua);
+  background: var(--surface-soft);
+}
+.home-tools-grid button:hover {
+  border-color: color-mix(in srgb, var(--aqua) 40%, var(--line));
+  background: var(--aqua-soft);
+}
+.home-tools-grid button strong {
+  color: var(--ink);
+}
+.recent-pdf-card:hover,
+.list-row:hover,
+.task-row:hover,
+.file-row:hover,
+.program-file-row:hover {
+  border-color: color-mix(in srgb, var(--aqua) 48%, var(--line));
+  background: var(--surface-soft);
+}
+.form-grid input,
+.form-grid select,
+.form-inline input,
+.task-form input,
+.deadline-form input,
+.deadline-form select,
+.admin-form-stack input,
+.admin-form-stack textarea,
+.manager-edit-card input,
+.manager-edit-card textarea,
+.login-form input {
+  border-color: var(--line);
+  border-radius: 12px;
+  color: var(--ink);
+  background: var(--surface-soft);
+}
+.form-grid input:focus,
+.form-grid select:focus,
+.form-inline input:focus,
+.task-form input:focus,
+.deadline-form input:focus,
+.deadline-form select:focus,
+.login-form input:focus {
+  border-color: var(--aqua);
+  outline: 0;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--aqua) 14%, transparent);
+}
+.drop-zone {
+  border-color: color-mix(in srgb, var(--aqua) 40%, var(--line));
+  border-radius: 17px;
+  background: var(--aqua-soft);
+}
+.drop-zone.dragging {
+  border-color: var(--aqua);
+  background: color-mix(in srgb, var(--aqua-soft) 75%, var(--surface));
+}
+.program-category-bar,
+.subject-card,
+.program-folder-card,
+.program-folder-section,
+.program-file-row,
+.saved-note-row,
+.saved-canvas-row,
+.my-space-announcement,
+.my-space-book {
+  border-radius: 16px;
+}
+.program-category-tabs {
+  border-color: var(--line);
+  background: var(--surface-soft);
+}
+.program-category-tabs button.active {
+  color: #fff;
+  background: var(--aqua);
+  box-shadow: 0 5px 15px color-mix(in srgb, var(--aqua) 23%, transparent);
+}
+.category-chip {
+  color: var(--navy-2);
+  background: var(--aqua-soft);
+}
+
+/* Focus and notes stay immersive without sacrificing contrast. */
+.focus-hero {
+  border: 1px solid rgba(193, 179, 255, 0.18);
+  border-radius: 26px;
+  background:
+    radial-gradient(
+      ellipse at 78% 9%,
+      rgba(127, 105, 236, 0.31),
+      transparent 44%
+    ),
+    linear-gradient(122deg, #0c0c14, #17152a 62%, #28204b);
+  box-shadow: 0 22px 58px rgba(32, 24, 83, 0.2);
+}
+.focus-hero h1 {
+  color: #fbfaff;
+  font-weight: 700;
+}
+.focus-hero p {
+  color: rgba(243, 241, 255, 0.7);
+}
+.timer-ring {
+  background: conic-gradient(
+    var(--mint) var(--progress),
+    rgba(255, 255, 255, 0.13) 0
+  );
+}
+.timer-ring:before {
+  background: #17152a;
+}
+.preset.active {
+  color: var(--navy-2);
+  border-color: var(--aqua);
+  background: var(--aqua-soft);
+}
+.notes-card,
+.notes-card textarea {
+  border-radius: 16px;
+}
+.notes-card textarea {
+  background: var(--surface);
+}
+.setting-row {
+  transition: background 0.18s ease;
+}
+.setting-row:hover {
+  background: color-mix(in srgb, var(--aqua-soft) 50%, transparent);
+}
+.about-card {
+  border-color: var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.bottom-nav {
+  z-index: 40;
+  border: 1px solid color-mix(in srgb, var(--line) 90%, transparent);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  box-shadow: 0 12px 34px color-mix(in srgb, var(--navy) 12%, transparent);
+  backdrop-filter: blur(18px);
+}
+.bottom-link {
+  color: var(--muted);
+  transition:
+    color 0.18s ease,
+    background 0.18s ease;
+}
+.bottom-link.active {
+  color: var(--navy-2);
+  background: var(--aqua-soft);
+}
+.bottom-link:hover {
+  color: var(--navy-2);
+  background: var(--aqua-soft);
+}
+.side-menu {
+  border-right: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 96%, transparent);
+  box-shadow: 18px 0 50px color-mix(in srgb, var(--navy) 15%, transparent);
+  backdrop-filter: blur(18px);
+}
+.drawer-link {
+  border-radius: 13px;
+}
+.drawer-link.active {
+  color: var(--navy-2);
+  background: var(--aqua-soft);
+}
+
+/* The sign-in moment gets Astra's dark-sky palette while keeping the same NQraw mark. */
+.login-shell {
+  --surface: #14131e;
+  --surface-soft: #1c1a28;
+  --ink: #f5f2ff;
+  --muted: #a5a1b5;
+  --line: rgba(230, 224, 255, 0.12);
+  --navy: #f6f3ff;
+  --navy-2: #b0a2ff;
+  --aqua: #9c8aff;
+  --aqua-soft: rgba(147, 126, 255, 0.16);
+  --mint: #c9beff;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      ellipse at 50% 41%,
+      rgba(79, 64, 166, 0.26),
+      transparent 38%
+    ),
+    radial-gradient(
+      ellipse at 85% 5%,
+      rgba(94, 80, 193, 0.16),
+      transparent 34%
+    ),
+    #09090f;
+}
+.login-shell::before {
+  position: absolute;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  opacity: 0.76;
+  background-image:
+    radial-gradient(
+      1.5px 1.5px at 13% 19%,
+      rgba(255, 255, 255, 0.9) 55%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 83% 17%,
+      rgba(200, 187, 255, 0.92) 55%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 23% 72%,
+      rgba(245, 213, 144, 0.85) 55%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 91% 64%,
+      rgba(255, 255, 255, 0.74) 55%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1.5px 1.5px at 67% 88%,
+      rgba(171, 154, 255, 0.88) 55%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 43% 11%,
+      rgba(255, 255, 255, 0.72) 55%,
+      transparent 100%
+    );
+}
+.login-glow {
+  display: block;
+  width: 500px;
+  height: 500px;
+  opacity: 0.66;
+  filter: blur(12px);
+}
+.login-glow-one {
+  top: -280px;
+  right: -110px;
+  background: radial-gradient(
+    circle,
+    rgba(114, 94, 239, 0.36),
+    transparent 68%
+  );
+}
+.login-glow-two {
+  bottom: -300px;
+  left: -120px;
+  background: radial-gradient(circle, rgba(91, 72, 193, 0.27), transparent 68%);
+}
+.login-card {
+  z-index: 1;
+  width: min(100%, 458px);
+  padding: 38px;
+  overflow: hidden;
+  border: 1px solid rgba(224, 216, 255, 0.13);
+  border-top: 1px solid rgba(224, 216, 255, 0.2);
+  border-radius: 26px;
+  background: rgba(19, 18, 28, 0.91);
+  box-shadow:
+    0 28px 90px rgba(0, 0, 0, 0.42),
+    0 0 60px rgba(107, 86, 226, 0.1);
+  backdrop-filter: blur(20px);
+}
+.login-card::after {
+  position: absolute;
+  top: 22px;
+  right: 24px;
+  content: "✦";
+  color: #c0b4ff;
+  font-size: 17px;
+  text-shadow: 0 0 16px rgba(163, 143, 255, 0.68);
+  pointer-events: none;
+  animation: astra-star-breathe 5s ease-in-out infinite alternate;
+}
+.login-brand .brand-logo-lockup .brand-logo--light {
+  display: none;
+}
+.login-brand .brand-logo-lockup .brand-logo--dark {
+  display: block;
+}
+.login-copy {
+  margin: 34px 0 26px;
+}
+.login-copy .eyebrow {
+  color: #b6a9ff;
+}
+.login-copy h1 {
+  color: #f8f6ff;
+  font:
+    700 clamp(31px, 7vw, 40px) / 1.06 Inter,
+    ui-sans-serif,
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.055em;
+}
+.login-copy h1 em {
+  color: #b4a7ff;
+}
+.login-copy p {
+  max-width: 350px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.68;
+}
+.login-form label {
+  color: #e9e5f4;
+}
+.login-form input {
+  min-height: 48px;
+  color: #f5f2ff;
+  background: rgba(255, 255, 255, 0.045);
+}
+.login-form input::placeholder {
+  color: #777386;
+}
+.login-form input:focus {
+  border-color: #9c8aff;
+  box-shadow: 0 0 0 3px rgba(147, 126, 255, 0.15);
+}
+.login-caption a {
+  color: #b9adff;
+  text-decoration: none;
+}
+.login-caption a:hover {
+  color: #fff;
+}
+.login-card.login-loading p {
+  color: var(--muted);
+}
+
+/* A coherent accent language for the operational admin area; its workflows are unchanged. */
+.admin-shell {
+  --admin-ink: var(--ink);
+  --admin-muted: var(--muted);
+  --admin-line: var(--line);
+  --admin-blue: var(--aqua);
+  color: var(--ink);
+  background:
+    radial-gradient(
+      ellipse at 94% 0%,
+      rgba(126, 106, 235, 0.1),
+      transparent 26%
+    ),
+    var(--bg);
+}
+.admin-sidebar {
+  border-right: 1px solid rgba(220, 210, 255, 0.09);
+  background:
+    radial-gradient(
+      ellipse at 22% 5%,
+      rgba(125, 103, 230, 0.2),
+      transparent 33%
+    ),
+    linear-gradient(164deg, #151321, #0a0a11 78%);
+  box-shadow: 16px 0 42px rgba(25, 19, 61, 0.15);
+}
+.admin-sidebar nav button.active {
+  border-color: rgba(187, 171, 255, 0.25);
+  background: linear-gradient(
+    120deg,
+    rgba(112, 94, 219, 0.28),
+    rgba(101, 82, 191, 0.12)
+  );
+  box-shadow:
+    inset 0 1px rgba(255, 255, 255, 0.06),
+    0 9px 26px rgba(0, 0, 0, 0.13);
+}
+.admin-sidebar nav button > span {
+  color: #ddd6ff;
+  background: rgba(153, 133, 255, 0.16);
+}
+.admin-sidebar nav button.active > span {
+  color: #fff;
+  background: linear-gradient(135deg, #7868ed, #a18cff);
+  box-shadow: 0 8px 20px rgba(119, 99, 229, 0.27);
+}
+.admin-sidebar-foot span,
+.admin-nav-label {
+  color: #b6a9ff;
+}
+.admin-topbar {
+  border-bottom-color: var(--line);
+  background: color-mix(in srgb, var(--surface) 89%, transparent);
+  backdrop-filter: blur(18px);
+}
+.admin-topbar a {
+  color: var(--navy-2);
+}
+.admin-hero {
+  color: #f8f6ff;
+  background:
+    radial-gradient(
+      ellipse at 82% 10%,
+      rgba(128, 108, 237, 0.26),
+      transparent 38%
+    ),
+    linear-gradient(118deg, #0d0c15, #19162d 63%, #2a2148);
+}
+.admin-hero h1 {
+  color: #f8f6ff;
+}
+.admin-hero h1 em {
+  color: #c0b4ff;
+}
+.admin-hero > div:first-child > p:last-child {
+  color: rgba(239, 236, 255, 0.72);
+}
+.admin-release-card {
+  border-color: rgba(224, 216, 255, 0.14);
+  background: rgba(19, 18, 29, 0.82);
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.18);
+}
+.admin-release-card > span,
+.admin-kicker {
+  color: #b9aaff;
+}
+.admin-content-grid {
+  color: var(--ink);
+}
+.admin-upload-panel,
+.admin-checklist-panel,
+.admin-content-manager,
+.admin-gate-card {
+  border-color: var(--line);
+  border-radius: 20px;
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.admin-panel-heading h2,
+.admin-section-heading h2,
+.manager-column-title strong {
+  color: var(--ink);
+}
+.admin-panel-heading > div > span,
+.admin-upload-icon,
+.admin-sync-button {
+  background: linear-gradient(135deg, #7465e8, #9984ff);
+}
+.admin-panel-heading > div > span {
+  color: #fff;
+}
+.admin-drop-zone {
+  color: var(--aqua);
+  border-color: color-mix(in srgb, var(--aqua) 38%, var(--line));
+  background: var(--surface-soft);
+}
+.admin-drop-zone button {
+  color: var(--navy-2);
+  border-color: var(--line);
+  background: var(--surface);
+}
+.admin-gate {
+  color: var(--ink);
+  background:
+    radial-gradient(
+      ellipse at 82% 5%,
+      color-mix(in srgb, var(--aqua) 13%, transparent),
+      transparent 33%
+    ),
+    var(--bg);
+}
+.admin-gate-card h1 {
+  color: var(--ink);
+}
+.admin-gate-card > p:not(.admin-kicker) {
+  color: var(--muted);
+}
+.admin-gate-icon {
+  background: linear-gradient(135deg, #7465e8, #9984ff);
+  box-shadow: 0 12px 28px rgba(111, 94, 221, 0.23);
+}
+.admin-sidebar .brand-logo-lockup .brand-logo--light {
+  display: none;
+}
+.admin-sidebar .brand-logo-lockup .brand-logo--dark {
+  display: block;
+}
+.dark .admin-upload-panel,
+.dark .admin-checklist-panel,
+.dark .admin-content-manager,
+.dark .admin-gate-card {
+  background: var(--surface);
+}
+.dark .admin-topbar {
+  background: color-mix(in srgb, var(--surface) 89%, transparent);
+}
+.dark .required-folders span,
+.dark .mapping-card > div,
+.dark .manager-column {
+  border-color: var(--line);
+  background: var(--surface-soft);
+}
+.dark .required-folders span {
+  color: var(--ink);
+}
+
+/* Keep the star treatment subtle on small screens and honor reduced-motion settings. */
+@media (max-width: 900px) {
+  .welcome-card {
+    min-height: 316px;
+  }
+  .welcome-copy {
+    width: min(580px, 62%);
+    max-width: 62%;
+  }
+}
+@media (max-width: 760px) {
+  .welcome-card {
+    min-height: 340px;
+    padding: 27px 22px;
+    border-radius: 23px;
+  }
+  .welcome-copy {
+    width: 100%;
+    max-width: 100%;
+    margin-left: 0;
+  }
+  .welcome-copy h1 {
+    margin-top: 28px;
+    font-size: clamp(36px, 9.3vw, 50px);
+  }
+  .welcome-copy p {
+    max-width: 460px;
+    font-size: 12px;
+  }
+  .welcome-illustration {
+    top: -16px;
+    right: -34px;
+    left: auto;
+    width: 188px;
+    opacity: 0.18;
+  }
+  .welcome-badge {
+    display: none;
+  }
+  .bottom-nav {
+    background: color-mix(in srgb, var(--surface) 90%, transparent);
+  }
+  .login-card {
+    padding: 31px 25px;
+  }
+}
+@media (max-width: 520px) {
+  .welcome-card {
+    min-height: 332px;
+    padding: 24px 19px;
+  }
+  .welcome-copy h1 {
+    margin-top: 24px;
+    font-size: clamp(34px, 10vw, 44px);
+  }
+  .welcome-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .welcome-actions button {
+    width: 100%;
+  }
+  .surface-card {
+    padding: 16px;
+  }
+  .countdown-card {
+    align-items: center;
+    flex-direction: row;
+    gap: 10px;
+    padding: 17px;
+  }
+  .countdown-number {
+    align-self: center;
+    gap: 4px;
+  }
+  .countdown-number strong {
+    font-size: 48px;
+    letter-spacing: -3px;
+  }
+  .login-shell {
+    padding: 16px;
+  }
+  .login-card {
+    padding: 28px 22px;
+    border-radius: 22px;
+  }
+  .login-copy {
+    margin-top: 28px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell::before,
+  .welcome-card::before,
+  .login-card::after {
+    animation: none !important;
+  }
+  .screen {
+    animation: none !important;
+  }
+  .primary-button,
+  .secondary-button,
+  .ghost-button,
+  .quick-card,
+  .subject-card,
+  .icon-button,
+  .bottom-link {
+    transition: none !important;
+  }
+}
+
+/* Midnight Space theme: pure-black canvas, layered dark surfaces, quiet stars. */
+:root {
+  color-scheme: dark;
+  --bg: #000000;
+  --surface: #0f0f0f;
+  --surface-soft: #222222;
+  --ink: #ffffff;
+  --muted: #a7a7ad;
+  --line: rgba(255, 255, 255, 0.12);
+  --navy: #ffffff;
+  --navy-2: #ffffff;
+  --aqua: #ffffff;
+  --aqua-soft: rgba(255, 255, 255, 0.08);
+  --mint: #ffffff;
+  --orange: #ffffff;
+  --violet: #ffffff;
+  --shadow: 0 16px 44px rgba(0, 0, 0, 0.48);
+}
+html,
+body,
+#root {
+  min-height: 100%;
+  background: #000000;
+}
+body {
+  color: #ffffff;
+}
+.dark {
+  --bg: #000000;
+  --surface: #0f0f0f;
+  --surface-soft: #222222;
+  --ink: #ffffff;
+  --muted: #a7a7ad;
+  --line: rgba(255, 255, 255, 0.12);
+  --navy: #ffffff;
+  --navy-2: #ffffff;
+  --aqua: #ffffff;
+  --aqua-soft: rgba(255, 255, 255, 0.08);
+  --mint: #ffffff;
+  --orange: #ffffff;
+  --violet: #ffffff;
+  --shadow: 0 16px 44px rgba(0, 0, 0, 0.48);
+}
+.app-shell {
+  background: #000000;
+  overflow: hidden;
+}
+.app-shell::before {
+  z-index: -2;
+  opacity: 0.72;
+  background-image:
+    radial-gradient(
+      1px 1px at 6% 18%,
+      rgba(255, 255, 255, 0.92) 55%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 14% 72%,
+      rgba(255, 255, 255, 0.66) 55%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1.5px 1.5px at 24% 36%,
+      rgba(255, 255, 255, 0.86) 55%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 38% 12%,
+      rgba(255, 255, 255, 0.52) 55%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 49% 82%,
+      rgba(255, 255, 255, 0.72) 55%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1.5px 1.5px at 63% 28%,
+      rgba(255, 255, 255, 0.9) 55%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 74% 66%,
+      rgba(255, 255, 255, 0.68) 55%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1.5px 1.5px at 86% 18%,
+      rgba(255, 255, 255, 0.8) 55%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 94% 86%,
+      rgba(255, 255, 255, 0.58) 55%,
+      transparent 100%
+    );
+  animation:
+    midnight-drift 22s linear infinite alternate,
+    midnight-twinkle 6s ease-in-out infinite alternate;
+}
+.app-shell::after {
+  position: fixed;
+  z-index: -1;
+  inset: -20%;
+  content: "";
+  pointer-events: none;
+  opacity: 0.32;
+  background-image:
+    radial-gradient(
+      1px 1px at 11% 44%,
+      rgba(255, 255, 255, 0.9) 50%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 31% 78%,
+      rgba(255, 255, 255, 0.8) 50%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 57% 55%,
+      rgba(255, 255, 255, 0.7) 50%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 79% 35%,
+      rgba(255, 255, 255, 0.82) 50%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 91% 62%,
+      rgba(255, 255, 255, 0.72) 50%,
+      transparent 100%
+    );
+  animation: midnight-drift-reverse 34s linear infinite alternate;
+}
+@keyframes midnight-drift {
+  from {
+    transform: translate3d(-1%, -1%, 0) scale(1);
+  }
+  to {
+    transform: translate3d(1%, 1%, 0) scale(1.04);
+  }
+}
+@keyframes midnight-drift-reverse {
+  from {
+    transform: translate3d(1%, 0, 0);
+  }
+  to {
+    transform: translate3d(-1%, 1%, 0);
+  }
+}
+@keyframes midnight-twinkle {
+  from {
+    opacity: 0.48;
+  }
+  to {
+    opacity: 0.88;
+  }
+}
+.app-header {
+  border-bottom-color: rgba(255, 255, 255, 0.1);
+  background: rgba(15, 15, 15, 0.86);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.34);
+}
+.brand-logo {
+  background: #0f0f0f;
+}
+.nav-link,
+.icon-button,
+.bottom-link,
+.drawer-link {
+  color: #a7a7ad;
+}
+.nav-link:hover,
+.nav-link.active,
+.icon-button:hover,
+.bottom-link:hover,
+.bottom-link.active,
+.drawer-link.active {
+  color: #fff;
+  background: #222;
+}
+.nav-link.active {
+  box-shadow: inset 0 -2px 0 #fff;
+}
+.surface-card,
+.stat-card,
+.list-row,
+.task-row,
+.file-row,
+.subject-card,
+.pulse-card,
+.recent-pdf-card,
+.quick-card,
+.home-tools-grid button,
+.program-folder-card,
+.program-folder-section,
+.about-card {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.12);
+  background: #0f0f0f;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.24);
+}
+.quick-card:hover,
+.subject-card:hover,
+.recent-pdf-card:hover,
+.program-folder-card:hover,
+.home-tools-grid button:hover {
+  border-color: rgba(255, 255, 255, 0.42);
+  background: #222;
+}
+.quick-card b,
+.subject-card strong,
+.stat-card strong,
+.pulse-copy strong,
+.card-title h3,
+.section-heading h2,
+.list-row h3,
+.deadline-row h3,
+.countdown-card h2 {
+  color: #fff;
+}
+.quick-card > span,
+.subject-emblem,
+.stat-icon,
+.card-icon,
+.recent-pdf-icon,
+.date-tile {
+  color: #fff;
+  background: #222;
+}
+.primary-button {
+  color: #000;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(255, 255, 255, 0.12);
+}
+.primary-button:hover {
+  color: #000;
+  background: #e8e8e8;
+}
+.secondary-button,
+.ghost-button {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.18);
+  background: #222;
+}
+.secondary-button:hover,
+.ghost-button:hover {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.5);
+  background: #2a2a2a;
+}
+.text-button,
+.tag,
+.muted-label,
+.countdown-eyebrow,
+.eyebrow {
+  color: #fff;
+}
+.search-bar,
+.search-field,
+input,
+textarea,
+select {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.14);
+  background: #0f0f0f;
+}
+.search-bar input::placeholder,
+input::placeholder,
+textarea::placeholder {
+  color: #77777d;
+}
+.search-results,
+.side-menu,
+.bottom-nav {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(15, 15, 15, 0.95);
+}
+.welcome-card,
+.focus-hero,
+.date-strip {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: linear-gradient(120deg, #0f0f0f 0%, #171717 58%, #222 100%);
+  box-shadow: 0 26px 70px rgba(0, 0, 0, 0.44);
+}
+.welcome-copy h1,
+.focus-hero h1,
+.welcome-copy p,
+.focus-hero p,
+.welcome-copy .welcome-filiere,
+.welcome-copy h1 em,
+.welcome-copy .eyebrow,
+.focus-hero .eyebrow {
+  color: #fff;
+}
+.countdown-card {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: #0f0f0f;
+}
+.countdown-number,
+.countdown-number strong {
+  color: #fff;
+}
+.drop-zone {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: #222;
+}
+.timer-ring {
+  background: conic-gradient(#fff var(--progress), rgba(255, 255, 255, 0.12) 0);
+}
+.timer-ring:before,
+.notes-card textarea {
+  background: #0f0f0f;
+}
+.login-shell {
+  background: #000;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell::before,
+  .app-shell::after {
+    animation: none !important;
+  }
+}
+
+/* Final monochrome pass: no blue, purple, violet, or gold accents remain. */
+.welcome-card,
+.focus-hero,
+.countdown-card,
+.admin-hero,
+.admin-sidebar,
+.login-shell,
+.login-card,
+.admin-release-card,
+.admin-gate,
+.admin-gate-card {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.14);
+  background: #0f0f0f;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.44);
+}
+.welcome-card,
+.focus-hero,
+.admin-hero {
+  background: linear-gradient(120deg, #0f0f0f 0%, #171717 58%, #222 100%);
+}
+.login-shell,
+.admin-gate {
+  background: #000;
+}
+.login-card,
+.admin-release-card,
+.admin-gate-card {
+  background: rgba(15, 15, 15, 0.96);
+}
+.login-shell::before,
+.login-glow,
+.login-glow-one,
+.login-glow-two,
+.admin-shell,
+.admin-sidebar::before {
+  background: none;
+}
+.welcome-card::before,
+.welcome-card::after,
+.countdown-card::after,
+.login-card::after {
+  filter: grayscale(1);
+}
+.welcome-orbit-ring,
+.welcome-orbit-ring-inner,
+.welcome-book-halo,
+.welcome-book path {
+  stroke: rgba(255, 255, 255, 0.72);
+}
+.welcome-orbit-dot circle,
+.welcome-spark {
+  fill: #fff;
+  filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.7));
+}
+.welcome-book-halo,
+.welcome-book path {
+  fill: rgba(255, 255, 255, 0.08);
+}
+.welcome-badge,
+.welcome-copy .welcome-filiere {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.07);
+}
+.welcome-copy .eyebrow,
+.welcome-copy h1 em,
+.login-copy .eyebrow,
+.login-copy h1 em,
+.login-caption a,
+.admin-release-card > span,
+.admin-kicker,
+.admin-sidebar-foot span,
+.admin-nav-label,
+.admin-panel-heading > div > span,
+.admin-drop-zone {
+  color: #fff;
+}
+.primary-button,
+.admin-sync-button,
+.admin-panel-heading > div > span,
+.admin-upload-icon,
+.admin-gate-icon,
+.admin-sidebar nav button.active > span {
+  color: #000;
+  border-color: #fff;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(255, 255, 255, 0.12);
+}
+.admin-sidebar nav button.active,
+.admin-sidebar nav button > span,
+.admin-sidebar nav button.active > span {
+  border-color: rgba(255, 255, 255, 0.2);
+  background: #222;
+}
+.admin-sidebar nav button.active > span {
+  color: #000;
+  background: #fff;
+}
+.admin-sidebar nav button:hover,
+.admin-sidebar nav button.active {
+  color: #fff;
+}
+.admin-topbar,
+.admin-upload-panel,
+.admin-checklist-panel,
+.admin-content-manager,
+.manager-column,
+.required-folders span,
+.mapping-card,
+.mapping-card > div,
+.admin-drop-zone,
+.admin-drop-zone button {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.14);
+  background: #0f0f0f;
+}
+.admin-drop-zone button {
+  color: #fff;
+}
+.login-form label,
+.login-form input,
+.login-copy h1,
+.login-copy p {
+  color: #fff;
+}
+.login-form input {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: #222;
+}
+.login-form input:focus {
+  border-color: #fff;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.14);
+}
+.date-tile,
+.pulse-card .stat-icon,
+.stat-icon.blue,
+.stat-icon.orange,
+.stat-icon.purple,
+.card-icon.blue,
+.card-icon.orange,
+.card-icon.purple,
+.category-chip,
+.program-category-tabs button.active,
+.preset.active {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.18);
+  background: #222;
+}
+.event-line {
+  background: #fff;
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome-card::before,
+  .welcome-card::after,
+  .countdown-card::after,
+  .login-card::after {
+    animation: none !important;
+  }
+}
+
+/* Space hero: replace the former book motif with a quiet monochrome planet system. */
+.welcome-planet-glow {
+  fill: rgba(255, 255, 255, 0.06);
+  stroke: rgba(255, 255, 255, 0.12);
+}
+.welcome-planet-body {
+  fill: #222;
+  stroke: rgba(255, 255, 255, 0.82);
+  stroke-width: 1.4;
+}
+.welcome-planet-ring {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.72);
+  stroke-width: 2;
+}
+.welcome-planet-crater {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.28);
+  stroke-linecap: round;
+  stroke-width: 2;
+}
+.welcome-satellite {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.82);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+  animation: space-satellite-drift 7s ease-in-out infinite alternate;
+  transform-origin: 270px 80px;
+}
+.welcome-planet {
+  transform-origin: 180px 130px;
+  animation: space-planet-float 8s ease-in-out infinite alternate;
+}
+.welcome-orbit-dot {
+  animation: space-orbit 10s linear infinite;
+  transform-origin: 180px 130px;
+}
+.welcome-orbit-dot-reverse {
+  animation-direction: reverse;
+  animation-duration: 14s;
+}
+@keyframes space-planet-float {
+  from {
+    transform: translateY(3px) rotate(-1deg);
+  }
+  to {
+    transform: translateY(-3px) rotate(1deg);
+  }
+}
+@keyframes space-satellite-drift {
+  from {
+    transform: translate3d(-4px, 3px, 0) rotate(-4deg);
+  }
+  to {
+    transform: translate3d(5px, -4px, 0) rotate(4deg);
+  }
+}
+@keyframes space-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome-planet,
+  .welcome-satellite,
+  .welcome-orbit-dot {
+    animation: none !important;
+  }
+}
+/* Even if an old local preference or legacy rule is present, visible app UI stays monochrome. */
+html:not(.dark) {
+  color-scheme: dark;
+}
+html:not(.dark) body,
+html:not(.dark) #root {
+  background: #000;
+  color: #fff;
+}
+
+/* Keep only modal/backdrop assets monochrome; functional icons may use color. */
+.viewer-backdrop,
+.alarm-backdrop,
+.pdf-focus-picker-backdrop {
+  filter: grayscale(1);
+}
+
+/* Glass space surfaces: replace flat gray blocks with translucent midnight glass. */
+:root {
+  --glass-surface: rgba(15, 15, 15, 0.62);
+  --glass-surface-strong: rgba(34, 34, 34, 0.62);
+  --glass-border: rgba(255, 255, 255, 0.16);
+  --glass-highlight: rgba(255, 255, 255, 0.06);
+}
+.surface-card,
+.stat-card,
+.list-row,
+.task-row,
+.file-row,
+.subject-card,
+.pulse-card,
+.recent-pdf-card,
+.quick-card,
+.home-tools-card,
+.home-tools-grid button,
+.program-folder-card,
+.program-folder-section,
+.about-card,
+.notes-card,
+.countdown-card,
+.welcome-card,
+.focus-hero,
+.date-strip,
+.login-card,
+.admin-release-card,
+.admin-upload-panel,
+.admin-checklist-panel,
+.admin-content-manager,
+.admin-gate-card,
+.manager-column,
+.mapping-card,
+.mapping-card > div {
+  background: var(--glass-surface) !important;
+  border-color: var(--glass-border) !important;
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    0 18px 50px rgba(0, 0, 0, 0.28) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(115%);
+  backdrop-filter: blur(18px) saturate(115%);
+}
+.quick-card:hover,
+.subject-card:hover,
+.recent-pdf-card:hover,
+.program-folder-card:hover,
+.home-tools-grid button:hover,
+.setting-row:hover {
+  background: var(--glass-surface-strong) !important;
+}
+.app-header,
+.bottom-nav,
+.side-menu,
+.search-results,
+.admin-topbar,
+.admin-sidebar,
+.required-folders span,
+.admin-drop-zone,
+.admin-drop-zone button,
+.login-form input,
+input,
+textarea,
+select,
+.drop-zone,
+.program-category-tabs,
+.admin-sidebar nav button.active,
+.admin-sidebar nav button > span,
+.date-tile,
+.category-chip,
+.preset.active {
+  background: var(--glass-surface) !important;
+  border-color: var(--glass-border) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(115%);
+  backdrop-filter: blur(18px) saturate(115%);
+}
+.welcome-card,
+.focus-hero,
+.admin-hero {
+  background:
+    linear-gradient(120deg, rgba(15, 15, 15, 0.62), rgba(34, 34, 34, 0.44)),
+    radial-gradient(
+      circle at 82% 12%,
+      rgba(255, 255, 255, 0.08),
+      transparent 38%
+    ) !important;
+}
+.login-shell,
+.admin-gate {
+  background: rgba(0, 0, 0, 0.78) !important;
+}
+.viewer-backdrop,
+.alarm-backdrop,
+.pdf-focus-picker-backdrop,
+.drawer-overlay {
+  background: rgba(0, 0, 0, 0.58) !important;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .surface-card,
+  .stat-card,
+  .list-row,
+  .task-row,
+  .file-row,
+  .subject-card,
+  .pulse-card,
+  .recent-pdf-card,
+  .quick-card,
+  .home-tools-card,
+  .home-tools-grid button,
+  .program-folder-card,
+  .program-folder-section,
+  .about-card,
+  .notes-card,
+  .countdown-card,
+  .welcome-card,
+  .focus-hero,
+  .date-strip,
+  .login-card,
+  .admin-release-card,
+  .admin-upload-panel,
+  .admin-checklist-panel,
+  .admin-content-manager,
+  .admin-gate-card,
+  .manager-column,
+  .mapping-card,
+  .mapping-card > div {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: #0f0f0f !important;
+  }
+}
+
+/* Functional icon color accents: color the glyphs, not the glass surfaces. */
+.stat-icon.blue,
+.card-icon.blue,
+.subject-emblem.blue {
+  color: #60a5fa !important;
+  background: rgba(37, 99, 235, 0.16) !important;
+}
+.stat-icon.orange,
+.card-icon.orange,
+.subject-emblem.orange,
+.quick-card.orange .quick-card-icon {
+  color: #f59e0b !important;
+  background: rgba(245, 158, 11, 0.16) !important;
+}
+.stat-icon.purple,
+.card-icon.purple,
+.subject-emblem.violet,
+.quick-card.violet .quick-card-icon {
+  color: #c084fc !important;
+  background: rgba(168, 85, 247, 0.16) !important;
+}
+.subject-emblem.green,
+.quick-card.green .quick-card-icon {
+  color: #34d399 !important;
+  background: rgba(16, 185, 129, 0.16) !important;
+}
+.subject-emblem.aqua,
+.quick-card.aqua .quick-card-icon {
+  color: #22d3ee !important;
+  background: rgba(6, 182, 212, 0.16) !important;
+}
+.recent-pdf-icon,
+.program-file-icon,
+.file-icon,
+.manager-file-icon {
+  color: #fb7185 !important;
+  background: rgba(244, 63, 94, 0.14) !important;
+}
+.setting-icon:nth-child(1) {
+  color: #22d3ee !important;
+}
+.setting-icon:nth-child(2) {
+  color: #a78bfa !important;
+}
+.setting-icon:nth-child(3) {
+  color: #f59e0b !important;
+}
+.setting-icon:nth-child(4) {
+  color: #34d399 !important;
+}
+.alarm-icon,
+.icon-button.danger,
+.admin-student-icon-action.danger {
+  color: #fb7185 !important;
+}
+.admin-upload-icon,
+.admin-gate-icon {
+  color: #22d3ee !important;
+  background: rgba(6, 182, 212, 0.16) !important;
+}
+.welcome-badge svg {
+  color: #fbbf24 !important;
+}
+.program-file-icon svg,
+.recent-pdf-icon svg,
+.file-icon svg,
+.manager-file-icon svg,
+.setting-icon svg,
+.stat-icon svg,
+.card-icon svg,
+.subject-emblem svg,
+.quick-card-icon svg,
+.admin-upload-icon svg,
+.admin-gate-icon svg {
+  color: currentColor !important;
+  stroke: currentColor;
+}
+
+/* Direct quick-access icon wrappers: these spans hold the Lucide glyphs. */
+.quick-card.aqua > span {
+  color: #22d3ee !important;
+  background: rgba(6, 182, 212, 0.16) !important;
+}
+.quick-card.green > span {
+  color: #34d399 !important;
+  background: rgba(16, 185, 129, 0.16) !important;
+}
+.quick-card.orange > span {
+  color: #f59e0b !important;
+  background: rgba(245, 158, 11, 0.16) !important;
+}
+.quick-card.violet > span {
+  color: #c084fc !important;
+  background: rgba(168, 85, 247, 0.16) !important;
+}
+.quick-card.blue > span {
+  color: #60a5fa !important;
+  background: rgba(37, 99, 235, 0.16) !important;
+}
+.quick-card > span svg,
+.quick-card > span svg * {
+  color: currentColor !important;
+  stroke: currentColor !important;
+}
+.settings-card .setting-row:nth-child(1) .setting-icon {
+  color: #fbbf24 !important;
+}
+.settings-card .setting-row:nth-child(2) .setting-icon {
+  color: #22d3ee !important;
+}
+.settings-card .setting-row:nth-child(3) .setting-icon {
+  color: #34d399 !important;
+}
+.settings-card .setting-row:nth-child(4) .setting-icon {
+  color: #fb7185 !important;
+}
+.setting-icon svg,
+.setting-icon svg * {
+  color: currentColor !important;
+  stroke: currentColor !important;
+}
+
+/* Mobile compositing fix: avoid backdrop-filter banding over animated star layers. */
+@media (max-width: 760px) {
+  .app-shell::before,
+  .app-shell::after {
+    animation: none !important;
+    opacity: 0.28 !important;
+  }
+  .side-menu {
+    background: #0f0f0f !important;
+    background-image: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: 18px 0 42px rgba(0, 0, 0, 0.62) !important;
+  }
+  .drawer-overlay {
+    background: rgba(0, 0, 0, 0.76) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .side-menu::before,
+  .side-menu::after {
+    display: none !important;
+  }
+}
+
+/* QUICK ACCESS / Study tools: color the leading action icon in each tool row. */
+.home-tools-grid button:nth-child(1) > svg:first-child {
+  color: #fbbf24 !important;
+  stroke: #fbbf24 !important;
+}
+.home-tools-grid button:nth-child(2) > svg:first-child {
+  color: #fb7185 !important;
+  stroke: #fb7185 !important;
+}
+.home-tools-grid button:nth-child(3) > svg:first-child {
+  color: #a78bfa !important;
+  stroke: #a78bfa !important;
+}
+.home-tools-grid button:nth-child(4) > svg:first-child {
+  color: #34d399 !important;
+  stroke: #34d399 !important;
+}
+.home-tools-grid button > svg:first-child {
+  flex: 0 0 auto;
+  filter: drop-shadow(0 0 7px currentColor);
+}
+
+/* Top navigation bar: one color per primary destination icon. */
+.desktop-nav .nav-link:nth-child(1) > svg {
+  color: #22d3ee !important;
+  stroke: #22d3ee !important;
+}
+.desktop-nav .nav-link:nth-child(2) > svg {
+  color: #fbbf24 !important;
+  stroke: #fbbf24 !important;
+}
+.desktop-nav .nav-link:nth-child(3) > svg {
+  color: #a78bfa !important;
+  stroke: #a78bfa !important;
+}
+.desktop-nav .nav-link:nth-child(4) > svg {
+  color: #fb7185 !important;
+  stroke: #fb7185 !important;
+}
+.desktop-nav .nav-link:nth-child(5) > svg {
+  color: #34d399 !important;
+  stroke: #34d399 !important;
+}
+.desktop-nav .nav-link > svg {
+  filter: drop-shadow(0 0 6px currentColor);
+}
+
+/* Complete interface-icon coverage: no functional SVG falls back to white. */
+.app-shell button > svg,
+.app-shell label > svg,
+.app-shell .search-bar > svg,
+.app-shell .section-heading svg,
+.app-shell .drawer-foot svg,
+.app-shell [class*="icon"] > svg,
+.admin-shell button > svg,
+.admin-shell label > svg,
+.admin-shell [class*="icon"] > svg,
+.login-shell button > svg,
+.login-shell label > svg,
+.admin-gate button > svg,
+.admin-gate [class*="icon"] > svg {
+  color: #c084fc;
+  stroke: currentColor;
+}
+.app-shell button > svg:not(:last-child),
+.admin-shell button > svg:not(:last-child) {
+  filter: drop-shadow(0 0 5px currentColor);
+}
+.drawer-links .drawer-link:nth-child(1) > svg {
+  color: #22d3ee !important;
+  stroke: #22d3ee !important;
+}
+.drawer-links .drawer-link:nth-child(2) > svg {
+  color: #fbbf24 !important;
+  stroke: #fbbf24 !important;
+}
+.drawer-links .drawer-link:nth-child(3) > svg {
+  color: #a78bfa !important;
+  stroke: #a78bfa !important;
+}
+.drawer-links .drawer-link:nth-child(4) > svg {
+  color: #fb7185 !important;
+  stroke: #fb7185 !important;
+}
+.drawer-links .drawer-link:nth-child(5) > svg {
+  color: #34d399 !important;
+  stroke: #34d399 !important;
+}
+.drawer-links .drawer-link:nth-child(6) > svg {
+  color: #f97316 !important;
+  stroke: #f97316 !important;
+}
+.drawer-links .drawer-link:nth-child(7) > svg {
+  color: #60a5fa !important;
+  stroke: #60a5fa !important;
+}
+.drawer-links .drawer-link:nth-child(8) > svg {
+  color: #e879f9 !important;
+  stroke: #e879f9 !important;
+}
+.bottom-nav .bottom-link:nth-child(1) svg {
+  color: #22d3ee !important;
+  stroke: #22d3ee !important;
+}
+.bottom-nav .bottom-link:nth-child(2) svg {
+  color: #fbbf24 !important;
+  stroke: #fbbf24 !important;
+}
+.bottom-nav .bottom-link:nth-child(3) svg {
+  color: #a78bfa !important;
+  stroke: #a78bfa !important;
+}
+.bottom-nav .bottom-link:nth-child(4) svg {
+  color: #fb7185 !important;
+  stroke: #fb7185 !important;
+}
+.bottom-nav .bottom-link:nth-child(5) svg {
+  color: #34d399 !important;
+  stroke: #34d399 !important;
+}
+
+/* Sign-in space field: slow monochrome stars behind the glass card. */
+.login-shell {
+  isolation: isolate;
+  overflow: hidden;
+}
+.login-shell::before,
+.login-shell::after {
+  position: absolute;
+  z-index: -1;
+  inset: -18%;
+  display: block;
+  content: "";
+  pointer-events: none;
+  background-repeat: no-repeat;
+}
+.login-shell::before {
+  opacity: 0.72;
+  background-image:
+    radial-gradient(
+      1.5px 1.5px at 8% 17%,
+      rgba(255, 255, 255, 0.95) 50%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 19% 64%,
+      rgba(255, 255, 255, 0.7) 50%,
+      transparent 100%
+    ),
+    radial-gradient(
+      2px 2px at 31% 28%,
+      rgba(255, 255, 255, 0.9) 50%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 44% 82%,
+      rgba(255, 255, 255, 0.62) 50%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1.5px 1.5px at 57% 14%,
+      rgba(255, 255, 255, 0.86) 50%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 68% 57%,
+      rgba(255, 255, 255, 0.76) 50%,
+      transparent 100%
+    ),
+    radial-gradient(
+      2px 2px at 79% 24%,
+      rgba(255, 255, 255, 0.92) 50%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 91% 73%,
+      rgba(255, 255, 255, 0.66) 50%,
+      transparent 100%
+    );
+  animation:
+    login-stars-drift 28s linear infinite alternate,
+    login-stars-twinkle 7s ease-in-out infinite alternate;
+}
+.login-shell::after {
+  opacity: 0.42;
+  background-image:
+    radial-gradient(
+      1px 1px at 14% 43%,
+      rgba(255, 255, 255, 0.8) 50%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 26% 91%,
+      rgba(255, 255, 255, 0.62) 50%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1.5px 1.5px at 49% 48%,
+      rgba(255, 255, 255, 0.72) 50%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 73% 86%,
+      rgba(255, 255, 255, 0.84) 50%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 87% 36%,
+      rgba(255, 255, 255, 0.58) 50%,
+      transparent 100%
+    );
+  animation: login-stars-drift-reverse 38s linear infinite alternate;
+}
+@keyframes login-stars-drift {
+  from {
+    transform: translate3d(-1%, -1%, 0) scale(1);
+  }
+  to {
+    transform: translate3d(1%, 1%, 0) scale(1.04);
+  }
+}
+@keyframes login-stars-drift-reverse {
+  from {
+    transform: translate3d(1%, 0, 0);
+  }
+  to {
+    transform: translate3d(-1%, 1%, 0);
+  }
+}
+@keyframes login-stars-twinkle {
+  from {
+    opacity: 0.42;
+  }
+  to {
+    opacity: 0.9;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-shell::before,
+  .login-shell::after {
+    animation: none !important;
+  }
+}
+
+/* Permanent standard mode: the app has no user-facing light/dark switch. */
+.theme-toggle,
+.theme-setting {
+  display: none !important;
+}
+html,
+body,
+#root {
+  color-scheme: dark !important;
+}
+
+.schedule-remaining {
+  display: inline-flex;
+  width: fit-content;
+  margin-top: 8px;
+  padding: 4px 8px;
+  border: 1px solid rgba(34, 211, 238, 0.28);
+  border-radius: 999px;
+  color: #22d3ee;
+  background: rgba(6, 182, 212, 0.1);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+/* Countdown-style remaining time: match the Baccalaureate countdown card. */
+.schedule-remaining {
+  display: block;
+  width: fit-content;
+  margin-top: 8px;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0;
+  color: #ffffff !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font:
+    750 13px/1.15 Inter,
+    ui-sans-serif,
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.02em;
+  text-shadow: 0 1px 14px rgba(255, 255, 255, 0.16);
+}
+.pulse-copy .schedule-remaining {
+  margin-top: 6px;
+  font-size: 15px;
+}
+.next-event .schedule-remaining,
+.deadline-row .schedule-remaining,
+.deadline-task-copy .schedule-remaining {
+  color: rgba(255, 255, 255, 0.72) !important;
+  font-size: 11px;
+  font-weight: 650;
+  text-shadow: none;
+}
+
+/* Keep remaining time close to the title and give it countdown-card emphasis. */
+.next-event .schedule-remaining,
+.deadline-row .schedule-remaining,
+.deadline-task-copy .schedule-remaining,
+.list-main .schedule-remaining {
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 750;
+  color: #ffffff !important;
+}
+.pulse-copy .schedule-remaining {
+  margin-top: 4px;
+  font-size: 17px;
+  font-weight: 800;
+}

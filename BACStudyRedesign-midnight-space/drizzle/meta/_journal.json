@@ -1,0 +1,41 @@
+{
+  "version": "7",
+  "dialect": "mysql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "5",
+      "when": 1789316405838,
+      "tag": "0000_fluffy_viper",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "5",
+      "when": 1789324088043,
+      "tag": "0001_overjoyed_madame_hydra",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1790185986445,
+      "tag": "0002_breezy_professor_monster",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "5",
+      "when": 1795033629513,
+      "tag": "0003_student_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1795284003624,
+      "tag": "0004_student_space",
+      "breakpoints": true
+    }
+  ]
+}

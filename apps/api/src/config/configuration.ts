@@ -4,9 +4,25 @@ export interface AppConfig {
   databaseUrl: string;
   sessionSigningSecret: string;
   allowPreviewLogin: boolean;
+  webOrigin: string;
+  redisUrl: string;
   storage: {
     provider: "local_disk" | "r2";
     localDiskRoot: string;
+  };
+  google: {
+    clientId: string;
+    clientSecret: string;
+    redirectUri: string;
+    configured: boolean;
+  };
+  smtp: {
+    host: string;
+    port: number;
+    user: string;
+    pass: string;
+    from: string;
+    configured: boolean;
   };
 }
 
@@ -29,15 +45,35 @@ export function loadConfig(): AppConfig {
     );
   }
 
+  const googleClientId = process.env.GOOGLE_CLIENT_ID ?? "";
+  const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET ?? "";
+  const googleRedirectUri = process.env.GOOGLE_REDIRECT_URI ?? "";
+
   return {
     nodeEnv,
     port: Number(process.env.PORT ?? 4000),
     databaseUrl: required("DATABASE_URL"),
     sessionSigningSecret: required("SESSION_SIGNING_SECRET"),
     allowPreviewLogin,
+    webOrigin: process.env.WEB_ORIGIN ?? "http://localhost:5173",
+    redisUrl: process.env.REDIS_URL ?? "redis://localhost:6379",
     storage: {
       provider: (process.env.STORAGE_PROVIDER as "local_disk" | "r2") ?? "local_disk",
       localDiskRoot: process.env.STORAGE_LOCAL_DISK_ROOT ?? "./storage-local",
+    },
+    google: {
+      clientId: googleClientId,
+      clientSecret: googleClientSecret,
+      redirectUri: googleRedirectUri,
+      configured: Boolean(googleClientId && googleClientSecret && googleRedirectUri),
+    },
+    smtp: {
+      host: process.env.SMTP_HOST ?? "",
+      port: Number(process.env.SMTP_PORT ?? 587),
+      user: process.env.SMTP_USER ?? "",
+      pass: process.env.SMTP_PASS ?? "",
+      from: process.env.SMTP_FROM ?? "no-reply@bac-study-workspace.local",
+      configured: Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS),
     },
   };
 }

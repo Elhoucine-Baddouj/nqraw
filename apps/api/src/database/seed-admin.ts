@@ -1,7 +1,7 @@
 import * as argon2 from "argon2";
 import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
-import { admins } from "./schema";
+import { admins } from "@bac/db";
 
 /**
  * Provisionnement initial d'un compte admin — à exécuter une fois, hors dépôt de code
