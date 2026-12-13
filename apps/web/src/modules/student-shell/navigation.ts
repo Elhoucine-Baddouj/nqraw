@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  Bot,
   Calendar,
   FolderLock,
   Home,
@@ -19,8 +20,9 @@ export interface StudentDestination {
 }
 
 /**
- * Les 9 destinations de l'espace élève (cahier des charges §4). 5 sont "principales"
- * (header desktop + barre basse mobile) ; les 4 restantes ne sont exposées que par le tiroir
+ * Les 9 destinations de l'espace élève (cahier des charges §4), plus l'Assistant IA ajouté
+ * hors cahier à la demande explicite du porteur de projet. 5 sont "principales" (header
+ * desktop + barre basse mobile) ; les 5 restantes ne sont exposées que par le tiroir
  * (desktop "More" et mobile hamburger) — répartition raisonnable non explicitée au mot près par
  * le cahier, à ajuster si une autre priorisation est préférée.
  */
@@ -33,5 +35,6 @@ export const STUDENT_DESTINATIONS: StudentDestination[] = [
   { to: "/focus", label: "Focus timer", icon: Timer, primary: false },
   { to: "/canvas", label: "Canvas", icon: PenTool, primary: false },
   { to: "/notes", label: "Notes", icon: StickyNote, primary: false },
+  { to: "/assistant", label: "AI Assistant", icon: Bot, primary: false },
   { to: "/settings", label: "Settings", icon: Settings, primary: false },
 ];

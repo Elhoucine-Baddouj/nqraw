@@ -1,7 +1,7 @@
 import { Global, Module } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import type { AppConfig } from "../../config/configuration";
-import { LocalDiskStorageProvider, STORAGE_PROVIDER } from "@bac/storage";
+import { LocalDiskStorageProvider, R2StorageProvider, STORAGE_PROVIDER } from "@bac/storage";
 
 @Global()
 @Module({
@@ -12,8 +12,13 @@ import { LocalDiskStorageProvider, STORAGE_PROVIDER } from "@bac/storage";
       useFactory: (config: ConfigService<AppConfig, true>) => {
         const storageConfig = config.get("storage", { infer: true });
         if (storageConfig.provider === "r2") {
-          // Implémentation R2 (S3-compatible) à ajouter en Phase 1 (ADR-0005).
-          throw new Error("R2StorageProvider is not implemented yet — use local_disk in dev.");
+          const { accountId, accessKeyId, secretAccessKey, bucket } = storageConfig.r2;
+          if (!accountId || !accessKeyId || !secretAccessKey || !bucket) {
+            throw new Error(
+              "STORAGE_PROVIDER=r2 requires R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_BUCKET.",
+            );
+          }
+          return new R2StorageProvider({ accountId, accessKeyId, secretAccessKey, bucket });
         }
         return new LocalDiskStorageProvider(storageConfig.localDiskRoot);
       },

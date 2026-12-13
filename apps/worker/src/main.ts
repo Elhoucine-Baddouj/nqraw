@@ -2,7 +2,7 @@ import "dotenv/config";
 import { Worker } from "bullmq";
 import IORedis from "ioredis";
 import { createDb } from "@bac/db";
-import { LocalDiskStorageProvider, type StorageProvider } from "@bac/storage";
+import { LocalDiskStorageProvider, R2StorageProvider, type StorageProvider } from "@bac/storage";
 import { createProgramPublishProcessor } from "./program-publish.processor";
 
 function required(name: string): string {
@@ -16,7 +16,12 @@ function required(name: string): string {
 function createStorageProvider(): StorageProvider {
   const provider = process.env.STORAGE_PROVIDER ?? "local_disk";
   if (provider === "r2") {
-    throw new Error("R2StorageProvider is not implemented yet — use local_disk in dev.");
+    return new R2StorageProvider({
+      accountId: required("R2_ACCOUNT_ID"),
+      accessKeyId: required("R2_ACCESS_KEY_ID"),
+      secretAccessKey: required("R2_SECRET_ACCESS_KEY"),
+      bucket: required("R2_BUCKET"),
+    });
   }
   return new LocalDiskStorageProvider(process.env.STORAGE_LOCAL_DISK_ROOT ?? "./storage-local");
 }

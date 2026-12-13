@@ -26,6 +26,17 @@ export const FILE_LIMITS = {
   },
 } as const;
 
+/**
+ * Garde-fou côté produit — protège le quota gratuit partagé de l'API Gemini (quelques centaines
+ * de requêtes/jour pour tout le projet) contre un seul élève qui l'épuiserait pour tout le monde.
+ */
+export const ASSISTANT_LIMITS = {
+  maxRequestsPerDay: 20,
+  maxQuestionLength: 2_000,
+  maxSourceTextLength: 20_000,
+  maxQcmQuestions: 10,
+} as const;
+
 export const ACCEPTED_IMAGE_MIME_TYPES = [
   "image/png",
   "image/jpeg",

@@ -11,6 +11,7 @@ import { ProgramModule } from "./modules/program/program.module";
 import { StudentsModule } from "./modules/students/students.module";
 import { StudentSpaceModule } from "./modules/student-space/student-space.module";
 import { NewsModule } from "./modules/news/news.module";
+import { AssistantModule } from "./modules/assistant/assistant.module";
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { NewsModule } from "./modules/news/news.module";
     StudentsModule,
     StudentSpaceModule,
     NewsModule,
+    AssistantModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

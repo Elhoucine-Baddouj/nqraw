@@ -14,6 +14,7 @@ export {
 
 export {
   FILE_LIMITS,
+  ASSISTANT_LIMITS,
   ACCEPTED_IMAGE_MIME_TYPES,
   ACCEPTED_ANNOUNCEMENT_IMAGE_MIME_TYPES,
   ACCEPTED_PDF_MIME_TYPE,
@@ -74,3 +75,13 @@ export {
   type StudentResetPasswordInput,
   type StudentAdminListQuery,
 } from "./schemas/student.schema";
+
+export {
+  assistantAskSchema,
+  assistantQcmSchema,
+  assistantQcmQuestionSchema,
+  assistantQcmResponseSchema,
+  type AssistantAskInput,
+  type AssistantQcmInput,
+  type AssistantQcmQuestion,
+} from "./schemas/assistant.schema";

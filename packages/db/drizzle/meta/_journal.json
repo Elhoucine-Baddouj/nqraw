@@ -43,6 +43,13 @@
       "when": 1797084955525,
       "tag": "0005_curvy_odin",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797175251630,
+      "tag": "0006_small_randall",
+      "breakpoints": true
     }
   ]
 }

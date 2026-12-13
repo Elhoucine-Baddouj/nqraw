@@ -5,6 +5,7 @@ import { clearPlannerLocalData } from "../planner/plannerStore";
 import { clearNotesLocalData } from "../notes/notesStore";
 import { clearCanvasLocalData } from "../canvas/canvasStore";
 import { StudentPageHeader } from "../student-shell/StudentPageHeader";
+import { StudentPanel } from "../student-shell/StudentPanel";
 
 const LANGUAGES = [
   { code: "en", label: "English" },

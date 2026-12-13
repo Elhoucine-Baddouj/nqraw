@@ -11,6 +11,7 @@ import { PlannerPage } from "../modules/planner/PlannerPage";
 import { FocusPage } from "../modules/focus/FocusPage";
 import { CanvasPage } from "../modules/canvas/CanvasPage";
 import { NotesPage } from "../modules/notes/NotesPage";
+import { AssistantPage } from "../modules/assistant/AssistantPage";
 import { SettingsPage } from "../modules/settings/SettingsPage";
 import { StudentShell } from "../modules/student-shell/StudentShell";
 import { ProgramPage } from "../modules/program/ProgramPage";
@@ -48,6 +49,7 @@ export function AppRouter() {
           <Route path="/focus" element={<FocusPage />} />
           <Route path="/canvas" element={<CanvasPage />} />
           <Route path="/notes" element={<NotesPage />} />
+          <Route path="/assistant" element={<AssistantPage />} />
           <Route path="/settings" element={<SettingsPage />} />
         </Route>
 

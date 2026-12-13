@@ -8,3 +8,4 @@ export * from "./student-space-folders.schema";
 export * from "./student-space-files.schema";
 export * from "./announcements.schema";
 export * from "./pdf-library-items.schema";
+export * from "./assistant-usage.schema";

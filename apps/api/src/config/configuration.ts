@@ -9,6 +9,12 @@ export interface AppConfig {
   storage: {
     provider: "local_disk" | "r2";
     localDiskRoot: string;
+    r2: {
+      accountId: string;
+      accessKeyId: string;
+      secretAccessKey: string;
+      bucket: string;
+    };
   };
   google: {
     clientId: string;
@@ -22,6 +28,11 @@ export interface AppConfig {
     user: string;
     pass: string;
     from: string;
+    configured: boolean;
+  };
+  gemini: {
+    apiKey: string;
+    model: string;
     configured: boolean;
   };
 }
@@ -60,6 +71,12 @@ export function loadConfig(): AppConfig {
     storage: {
       provider: (process.env.STORAGE_PROVIDER as "local_disk" | "r2") ?? "local_disk",
       localDiskRoot: process.env.STORAGE_LOCAL_DISK_ROOT ?? "./storage-local",
+      r2: {
+        accountId: process.env.R2_ACCOUNT_ID ?? "",
+        accessKeyId: process.env.R2_ACCESS_KEY_ID ?? "",
+        secretAccessKey: process.env.R2_SECRET_ACCESS_KEY ?? "",
+        bucket: process.env.R2_BUCKET ?? "",
+      },
     },
     google: {
       clientId: googleClientId,
@@ -74,6 +91,11 @@ export function loadConfig(): AppConfig {
       pass: process.env.SMTP_PASS ?? "",
       from: process.env.SMTP_FROM ?? "no-reply@bac-study-workspace.local",
       configured: Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS),
+    },
+    gemini: {
+      apiKey: process.env.GEMINI_API_KEY ?? "",
+      model: process.env.GEMINI_MODEL ?? "gemini-flash-lite-latest",
+      configured: Boolean(process.env.GEMINI_API_KEY),
     },
   };
 }
