@@ -9,7 +9,15 @@ import { auditLog, programFiles, programVersions, type Database, type NewProgram
 import type { StorageProvider } from "@bac/storage";
 import { FILE_LIMITS, programFileStorageKey, programStagingZipKey, type ProgramPublishJobData, type Subject } from "@bac/shared";
 import { openZip, openEntryStream, iterateEntries } from "./yauzl-async";
-import { assertSafeEntryPath, isDirectoryEntry, isSymlinkEntry, parseEntryPath, validateEntryStream } from "./zip-validation";
+import {
+  assertSafeEntryPath,
+  detectWrapperRootSegment,
+  isDirectoryEntry,
+  isSymlinkEntry,
+  parseEntryPath,
+  stripWrapperRoot,
+  validateEntryStream,
+} from "./zip-validation";
 
 interface ManifestEntry {
   subject: Subject;
@@ -42,6 +50,18 @@ export function createProgramPublishProcessor(db: Database, storage: StorageProv
       const manifestByPath = new Map<string, ManifestEntry>();
       const totals = { decompressedBytes: 0, maxDecompressedBytes: limits.maxDecompressedBytes };
 
+      // Pré-passe légère (pas de lecture de flux) : détecte un éventuel dossier wrapper unique
+      // ajouté par l'outil de zip de l'admin, pour ne pas rejeter une archive par ailleurs valide.
+      const prefixZip = await openZip(tempZipPath);
+      const allSafePaths: string[] = [];
+      for await (const entry of iterateEntries(prefixZip)) {
+        if (isDirectoryEntry(entry)) {
+          continue;
+        }
+        allSafePaths.push(assertSafeEntryPath(entry.fileName));
+      }
+      const wrapperRoot = detectWrapperRootSegment(allSafePaths);
+
       const validationZip = await openZip(tempZipPath);
       for await (const entry of iterateEntries(validationZip)) {
         if (isDirectoryEntry(entry)) {
@@ -52,7 +72,7 @@ export function createProgramPublishProcessor(db: Database, storage: StorageProv
         }
 
         const safePath = assertSafeEntryPath(entry.fileName);
-        const parsed = parseEntryPath(safePath);
+        const parsed = parseEntryPath(stripWrapperRoot(safePath, wrapperRoot));
 
         if (manifestByPath.size + 1 > limits.maxFileCount) {
           throw new Error(`Archive exceeds the ${limits.maxFileCount} file count limit`);

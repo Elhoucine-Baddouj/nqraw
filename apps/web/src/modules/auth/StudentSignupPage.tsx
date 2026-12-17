@@ -21,7 +21,17 @@ export function StudentSignupPage() {
   } = useForm<StudentCreateInput>({ resolver: zodResolver(studentCreateSchema) });
 
   const onSubmit = (data: StudentCreateInput) => {
-    signup.mutate(data, { onSuccess: () => navigate("/home") });
+    signup.mutate(data, {
+      onSuccess: (result) => {
+        if ("pendingVerification" in result) {
+          navigate("/verify-email", {
+            state: { pendingToken: result.pendingToken, gmail: result.gmail, devCode: result.devCode },
+          });
+        } else {
+          navigate("/home");
+        }
+      },
+    });
   };
 
   return (

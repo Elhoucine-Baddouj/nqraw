@@ -132,7 +132,12 @@ export class GoogleAuthController {
     if (alreadyLinked) {
       const token = this.authService.issueStudentSessionToken(alreadyLinked);
       res.cookie(STUDENT_SESSION_COOKIE, token, sessionCookieOptions(nodeEnv));
-      return { id: alreadyLinked.id, fullName: alreadyLinked.fullName, filiere: alreadyLinked.filiere };
+      return {
+        id: alreadyLinked.id,
+        fullName: alreadyLinked.fullName,
+        filiere: alreadyLinked.filiere,
+        emailVerified: Boolean(alreadyLinked.emailVerifiedAt),
+      };
     }
 
     if (await this.authService.isUsernameTaken(body.username)) {
@@ -152,6 +157,11 @@ export class GoogleAuthController {
 
     const token = this.authService.issueStudentSessionToken(student);
     res.cookie(STUDENT_SESSION_COOKIE, token, sessionCookieOptions(nodeEnv));
-    return { id: student.id, fullName: student.fullName, filiere: student.filiere };
+    return {
+      id: student.id,
+      fullName: student.fullName,
+      filiere: student.filiere,
+      emailVerified: Boolean(student.emailVerifiedAt),
+    };
   }
 }

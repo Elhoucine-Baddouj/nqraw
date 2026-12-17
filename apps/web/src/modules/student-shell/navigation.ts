@@ -14,7 +14,7 @@ import {
 
 export interface StudentDestination {
   to: string;
-  label: string;
+  labelKey: string;
   icon: LucideIcon;
   primary: boolean;
 }
@@ -24,17 +24,18 @@ export interface StudentDestination {
  * hors cahier à la demande explicite du porteur de projet. 5 sont "principales" (header
  * desktop + barre basse mobile) ; les 5 restantes ne sont exposées que par le tiroir
  * (desktop "More" et mobile hamburger) — répartition raisonnable non explicitée au mot près par
- * le cahier, à ajuster si une autre priorisation est préférée.
+ * le cahier, à ajuster si une autre priorisation est préférée. `labelKey` pointe vers
+ * `lib/i18n.ts` (clés `nav.*`) : les composants qui consomment cette liste appellent `t(labelKey)`.
  */
 export const STUDENT_DESTINATIONS: StudentDestination[] = [
-  { to: "/home", label: "Home", icon: Home, primary: true },
-  { to: "/planner", label: "Planner", icon: Calendar, primary: true },
-  { to: "/program", label: "Program", icon: BookOpen, primary: true },
-  { to: "/news", label: "News", icon: Newspaper, primary: true },
-  { to: "/my-space", label: "My Space", icon: FolderLock, primary: true },
-  { to: "/focus", label: "Focus timer", icon: Timer, primary: false },
-  { to: "/canvas", label: "Canvas", icon: PenTool, primary: false },
-  { to: "/notes", label: "Notes", icon: StickyNote, primary: false },
-  { to: "/assistant", label: "AI Assistant", icon: Bot, primary: false },
-  { to: "/settings", label: "Settings", icon: Settings, primary: false },
+  { to: "/home", labelKey: "nav.home", icon: Home, primary: true },
+  { to: "/planner", labelKey: "nav.planner", icon: Calendar, primary: true },
+  { to: "/program", labelKey: "nav.program", icon: BookOpen, primary: true },
+  { to: "/news", labelKey: "nav.news", icon: Newspaper, primary: true },
+  { to: "/my-space", labelKey: "nav.mySpace", icon: FolderLock, primary: true },
+  { to: "/focus", labelKey: "nav.focusTimer", icon: Timer, primary: false },
+  { to: "/canvas", labelKey: "nav.canvas", icon: PenTool, primary: false },
+  { to: "/notes", labelKey: "nav.notes", icon: StickyNote, primary: false },
+  { to: "/assistant", labelKey: "nav.aiAssistant", icon: Bot, primary: false },
+  { to: "/settings", labelKey: "nav.settings", icon: Settings, primary: false },
 ];

@@ -66,6 +66,8 @@ export {
   studentGoogleCompleteSignupSchema,
   studentForgotPasswordSchema,
   studentResetPasswordSchema,
+  studentVerifyEmailCodeSchema,
+  studentResendVerificationCodeSchema,
   studentAdminListQuerySchema,
   type StudentCreateInput,
   type StudentUpdateInput,
@@ -73,6 +75,8 @@ export {
   type StudentGoogleCompleteSignupInput,
   type StudentForgotPasswordInput,
   type StudentResetPasswordInput,
+  type StudentVerifyEmailCodeInput,
+  type StudentResendVerificationCodeInput,
   type StudentAdminListQuery,
 } from "./schemas/student.schema";
 

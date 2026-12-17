@@ -5,6 +5,7 @@ import { AdminLoginPage } from "../modules/auth/AdminLoginPage";
 import { GoogleCompleteSignupPage } from "../modules/auth/GoogleCompleteSignupPage";
 import { ForgotPasswordPage } from "../modules/auth/ForgotPasswordPage";
 import { ResetPasswordPage } from "../modules/auth/ResetPasswordPage";
+import { VerifyEmailPage } from "../modules/auth/VerifyEmailPage";
 import { HomePage } from "../modules/home/HomePage";
 import { LandingPage } from "../modules/home/LandingPage";
 import { PlannerPage } from "../modules/planner/PlannerPage";
@@ -33,6 +34,7 @@ export function AppRouter() {
         <Route path="/auth/google/callback" element={<GoogleCompleteSignupPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
+        <Route path="/verify-email" element={<VerifyEmailPage />} />
 
         <Route
           element={

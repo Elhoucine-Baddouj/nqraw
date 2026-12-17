@@ -7,6 +7,9 @@ import type { Config } from "tailwindcss";
 export default {
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
   darkMode: "class",
+  /** `font-arabic` est appliqué dynamiquement via `classList` (lib/i18n.ts), jamais écrit en
+   * dur dans un fichier scanné — sans ce safelist, Tailwind ne génère pas la classe. */
+  safelist: ["font-arabic"],
   theme: {
     extend: {
       colors: {

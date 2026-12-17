@@ -39,4 +39,17 @@ export class MailService {
       `SMTP not configured — password reset email NOT sent to ${to}. Link (dev only): ${resetUrl}`,
     );
   }
+
+  async sendVerificationCodeEmail(to: string, code: string): Promise<void> {
+    const smtp = this.config.get("smtp", { infer: true });
+    const subject = "Your BAC Study Workspace verification code";
+    const text = `Your verification code is: ${code}\n\nEnter this code in the app to verify your email. This code expires in 10 minutes.\n\nIf you didn't create this account, you can ignore this email.`;
+
+    if (this.transporter) {
+      await this.transporter.sendMail({ from: smtp.from, to, subject, text });
+      return;
+    }
+
+    this.logger.warn(`SMTP not configured — verification code NOT sent to ${to}. Code (dev only): ${code}`);
+  }
 }

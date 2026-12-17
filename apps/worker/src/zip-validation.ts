@@ -65,6 +65,42 @@ export function parseEntryPath(safePath: string): ParsedEntryPath {
   return { subject, relativePath, folderCategory };
 }
 
+/**
+ * Détecte un unique dossier "wrapper" ajouté par certains outils de zip (ex. "Compresser" sur
+ * macOS/Windows enveloppe le contenu sélectionné dans un dossier du même nom que l'archive) :
+ * si TOUTES les entrées partagent le même premier segment, que ce segment n'est pas lui-même une
+ * matière valide, et que le second segment de CHAQUE entrée est une matière valide, ce premier
+ * segment est considéré comme un wrapper à ignorer plutôt qu'un dossier matière invalide.
+ */
+export function detectWrapperRootSegment(safePaths: readonly string[]): string | null {
+  if (safePaths.length === 0) {
+    return null;
+  }
+
+  const firstSegments = new Set(safePaths.map((path) => path.split("/")[0]));
+  if (firstSegments.size !== 1) {
+    return null;
+  }
+
+  const [root] = firstSegments;
+  if (!root || SUBJECT_BY_LABEL.has(root.toLowerCase())) {
+    return null;
+  }
+
+  const allNestedUnderSubject = safePaths.every((path) => {
+    const segments = path.split("/");
+    const second = segments[1]?.toLowerCase();
+    return segments.length >= 2 && second !== undefined && SUBJECT_BY_LABEL.has(second);
+  });
+
+  return allNestedUnderSubject ? root : null;
+}
+
+/** Retire le segment wrapper détecté par `detectWrapperRootSegment`, le cas échéant. */
+export function stripWrapperRoot(safePath: string, wrapperRoot: string | null): string {
+  return wrapperRoot ? safePath.slice(wrapperRoot.length + 1) : safePath;
+}
+
 const PDF_MAGIC_BYTES = Buffer.from("%PDF-", "latin1");
 
 export interface StreamValidationLimits {

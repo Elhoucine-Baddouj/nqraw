@@ -2,7 +2,7 @@ import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { ArrowRight, Eye, EyeOff, LoaderCircle, Lock, User } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, LoaderCircle, Lock, Mail } from "lucide-react";
 import { studentLoginSchema, type StudentLoginInput } from "@bac/shared";
 import { AuthTabs } from "./AuthTabs";
 import { AuthTextField } from "./AuthTextField";
@@ -25,7 +25,17 @@ export function StudentLoginPage() {
   const resetSuccess = searchParams.get("reset") === "success";
 
   const onSubmit = (data: StudentLoginInput) => {
-    login.mutate(data, { onSuccess: () => navigate("/home") });
+    login.mutate(data, {
+      onSuccess: (result) => {
+        if ("pendingVerification" in result) {
+          navigate("/verify-email", {
+            state: { pendingToken: result.pendingToken, gmail: result.gmail, devCode: result.devCode },
+          });
+        } else {
+          navigate("/home");
+        }
+      },
+    });
   };
 
   return (
@@ -48,15 +58,15 @@ export function StudentLoginPage() {
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
         <AuthTextField
-          id="username"
-          label="Username"
-          type="text"
-          autoComplete="username"
-          icon={<User className="h-4 w-4" />}
-          placeholder="Enter your username"
+          id="gmail"
+          label="Gmail address"
+          type="email"
+          autoComplete="email"
+          icon={<Mail className="h-4 w-4" />}
+          placeholder="you@gmail.com"
           className="!rounded-xl !bg-[#080b13] !py-3.5 !text-sm !ring-white/[0.08] placeholder:text-white/25 focus:!ring-accent-gold/50"
-          error={errors.username}
-          {...register("username")}
+          error={errors.gmail}
+          {...register("gmail")}
         />
 
         <AuthTextField

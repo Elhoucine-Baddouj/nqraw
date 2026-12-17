@@ -15,8 +15,10 @@ export function useStudentLogin() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: authApi.studentLogin,
-    onSuccess: (profile) => {
-      queryClient.setQueryData(["auth", "student", "me"], profile);
+    onSuccess: (result) => {
+      if (!("pendingVerification" in result)) {
+        queryClient.setQueryData(["auth", "student", "me"], result);
+      }
     },
   });
 }
@@ -25,8 +27,10 @@ export function useStudentSignup() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: authApi.studentSignup,
-    onSuccess: (profile) => {
-      queryClient.setQueryData(["auth", "student", "me"], profile);
+    onSuccess: (result) => {
+      if (!("pendingVerification" in result)) {
+        queryClient.setQueryData(["auth", "student", "me"], result);
+      }
     },
   });
 }
@@ -47,6 +51,20 @@ export function useStudentForgotPassword() {
 
 export function useStudentResetPassword() {
   return useMutation({ mutationFn: authApi.studentResetPassword });
+}
+
+export function useStudentVerifyEmailCode() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: authApi.studentVerifyEmailCode,
+    onSuccess: (profile) => {
+      queryClient.setQueryData(["auth", "student", "me"], profile);
+    },
+  });
+}
+
+export function useStudentResendVerificationCode() {
+  return useMutation({ mutationFn: authApi.studentResendVerificationCode });
 }
 
 export function useStudentLogout() {
@@ -96,9 +114,6 @@ export function describeAuthError(error: unknown): string {
     if (error.body.error.code === "STUDENT_SESSION_ACTIVE") {
       return "A student session is already active in this browser. Sign out of it first.";
     }
-    if (error.body.error.code === "INVALID_CREDENTIALS") {
-      return "Invalid username or password.";
-    }
     if (error.body.error.code === "USERNAME_TAKEN") {
       return "This username is already taken.";
     }
@@ -110,6 +125,18 @@ export function describeAuthError(error: unknown): string {
     }
     if (error.body.error.code === "RESET_TOKEN_INVALID") {
       return "This reset link is invalid or has expired. Please request a new one.";
+    }
+    if (error.body.error.code === "VERIFY_TOKEN_INVALID") {
+      return "Your verification session expired. Please sign up or log in again.";
+    }
+    if (error.body.error.code === "VERIFY_CODE_EXPIRED") {
+      return "This code has expired. Please request a new one.";
+    }
+    if (error.body.error.code === "VERIFY_TOO_MANY_ATTEMPTS") {
+      return "Too many incorrect attempts. Please request a new code.";
+    }
+    if (error.body.error.code === "VERIFY_CODE_INCORRECT") {
+      return "Incorrect code. Please try again.";
     }
     return error.body.error.message;
   }

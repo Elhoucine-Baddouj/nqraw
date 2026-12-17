@@ -40,3 +40,4 @@ blob-report/
 
 # Local Claude Code session artifacts
 .claude/
+.neon

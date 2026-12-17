@@ -1,10 +1,27 @@
+import { randomInt } from "node:crypto";
 import { ConflictException, Inject, Injectable, UnauthorizedException } from "@nestjs/common";
 import { eq } from "drizzle-orm";
 import * as argon2 from "argon2";
 import { DATABASE_CONNECTION } from "../../database/database.module";
 import { admins, students, type Admin, type Database, type Student } from "@bac/db";
 import { TokenService } from "./token.service";
+import { EMAIL_VERIFICATION_CODE_TTL_SECONDS, EMAIL_VERIFICATION_MAX_ATTEMPTS } from "./auth.constants";
 import type { Filiere, StudentCreateInput } from "@bac/shared";
+
+export interface PendingEmailVerification {
+  status: "pending";
+  pendingToken: string;
+  gmail: string;
+  code: string;
+}
+
+export interface VerifiedStudentAuth {
+  status: "verified";
+  token: string;
+  student: Student;
+}
+
+export type StudentAuthResult = VerifiedStudentAuth | PendingEmailVerification;
 
 /** Paramètres Argon2id — ADR-0007. À recalibrer après mesure sur l'infra de production réelle. */
 const ARGON2_OPTIONS: argon2.Options = {
@@ -26,10 +43,10 @@ export class AuthService {
   }
 
   async studentLogin(
-    username: string,
+    gmail: string,
     password: string,
     opts: { adminSessionActive: boolean },
-  ): Promise<{ token: string; student: Student }> {
+  ): Promise<StudentAuthResult> {
     if (opts.adminSessionActive) {
       throw new ConflictException({
         error: {
@@ -39,26 +56,28 @@ export class AuthService {
       });
     }
 
-    const [student] = await this.db.select().from(students).where(eq(students.username, username)).limit(1);
+    const student = await this.findStudentByGmail(gmail);
     if (!student || !student.passwordHash || !(await argon2.verify(student.passwordHash, password))) {
       throw new UnauthorizedException({
-        error: { code: "INVALID_CREDENTIALS", message: "Invalid username or password" },
+        error: { code: "INVALID_CREDENTIALS", message: "Invalid email or password" },
       });
     }
 
-    const token = this.tokenService.sign({
-      sub: student.id,
-      role: "student",
-      sessionVersion: student.sessionVersion,
-    });
+    if (!student.emailVerifiedAt) {
+      const code = await this.issueVerificationCode(student.id);
+      const pendingToken = this.createPendingVerificationToken(student.id);
+      return { status: "pending", pendingToken, gmail: student.gmail, code };
+    }
 
-    return { token, student };
+    const token = this.issueStudentSessionToken(student);
+    return { status: "verified", token, student };
   }
 
+  /** Jamais de cookie de session ici : le compte reste sans accès tant que le code n'est pas confirmé. */
   async studentSignup(
     input: StudentCreateInput,
     opts: { adminSessionActive: boolean },
-  ): Promise<{ token: string; student: Student }> {
+  ): Promise<PendingEmailVerification> {
     if (opts.adminSessionActive) {
       throw new ConflictException({
         error: {
@@ -94,8 +113,108 @@ export class AuthService {
       })
       .returning();
 
-    const token = this.issueStudentSessionToken(student);
-    return { token, student };
+    const code = await this.issueVerificationCode(student.id);
+    const pendingToken = this.createPendingVerificationToken(student.id);
+    return { status: "pending", pendingToken, gmail: student.gmail, code };
+  }
+
+  createPendingVerificationToken(studentId: string): string {
+    return this.tokenService.signEmailVerificationPending({ studentId });
+  }
+
+  /** Génère et persiste un nouveau code à 6 chiffres (10 min), remet le compteur d'essais à zéro. */
+  private async issueVerificationCode(studentId: string): Promise<string> {
+    const code = randomInt(0, 1_000_000).toString().padStart(6, "0");
+    const expiresAt = new Date(Date.now() + EMAIL_VERIFICATION_CODE_TTL_SECONDS * 1000);
+    await this.db
+      .update(students)
+      .set({ emailVerificationCode: code, emailVerificationCodeExpiresAt: expiresAt, emailVerificationAttempts: 0, updatedAt: new Date() })
+      .where(eq(students.id, studentId));
+    return code;
+  }
+
+  /** Confirme le code et, si correct, émet directement la session (l'élève entre dans l'app). */
+  async verifyEmailCode(pendingToken: string, code: string): Promise<{ token: string; student: Student }> {
+    let payload;
+    try {
+      payload = this.tokenService.verifyEmailVerificationPending(pendingToken);
+    } catch {
+      throw new UnauthorizedException({
+        error: { code: "VERIFY_TOKEN_INVALID", message: "This verification session expired. Please sign in again." },
+      });
+    }
+
+    const student = await this.getStudentById(payload.studentId);
+    if (!student) {
+      throw new UnauthorizedException({
+        error: { code: "VERIFY_TOKEN_INVALID", message: "This verification session expired. Please sign in again." },
+      });
+    }
+
+    if (student.emailVerifiedAt) {
+      return { token: this.issueStudentSessionToken(student), student };
+    }
+
+    if (!student.emailVerificationCode || !student.emailVerificationCodeExpiresAt || student.emailVerificationCodeExpiresAt.getTime() < Date.now()) {
+      throw new UnauthorizedException({
+        error: { code: "VERIFY_CODE_EXPIRED", message: "This code has expired. Request a new one." },
+      });
+    }
+
+    if (student.emailVerificationAttempts >= EMAIL_VERIFICATION_MAX_ATTEMPTS) {
+      throw new UnauthorizedException({
+        error: { code: "VERIFY_TOO_MANY_ATTEMPTS", message: "Too many incorrect attempts. Request a new code." },
+      });
+    }
+
+    if (student.emailVerificationCode !== code) {
+      await this.db
+        .update(students)
+        .set({ emailVerificationAttempts: student.emailVerificationAttempts + 1 })
+        .where(eq(students.id, student.id));
+      throw new UnauthorizedException({
+        error: { code: "VERIFY_CODE_INCORRECT", message: "Incorrect code. Please try again." },
+      });
+    }
+
+    const [verified] = await this.db
+      .update(students)
+      .set({
+        emailVerifiedAt: new Date(),
+        emailVerificationCode: null,
+        emailVerificationCodeExpiresAt: null,
+        emailVerificationAttempts: 0,
+        updatedAt: new Date(),
+      })
+      .where(eq(students.id, student.id))
+      .returning();
+
+    return { token: this.issueStudentSessionToken(verified), student: verified };
+  }
+
+  async resendVerificationCode(pendingToken: string): Promise<{ gmail: string; code: string | null; alreadyVerified: boolean }> {
+    let payload;
+    try {
+      payload = this.tokenService.verifyEmailVerificationPending(pendingToken);
+    } catch {
+      throw new UnauthorizedException({
+        error: { code: "VERIFY_TOKEN_INVALID", message: "This verification session expired. Please sign in again." },
+      });
+    }
+
+    const student = await this.getStudentById(payload.studentId);
+    if (!student) {
+      throw new UnauthorizedException({
+        error: { code: "VERIFY_TOKEN_INVALID", message: "This verification session expired. Please sign in again." },
+      });
+    }
+
+    if (student.emailVerifiedAt) {
+      return { gmail: student.gmail, code: null, alreadyVerified: true };
+    }
+
+    const code = await this.issueVerificationCode(student.id);
+    return { gmail: student.gmail, code, alreadyVerified: false };
   }
 
   async adminLogin(
@@ -148,9 +267,12 @@ export class AuthService {
     return student;
   }
 
-  /** Lie un compte élève local existant au `sub` Google — Google a prouvé la propriété du gmail. */
+  /** Lie un compte élève local existant au `sub` Google — Google a prouvé la propriété du gmail (email_verified), donc on marque aussi l'email vérifié. */
   async linkGoogleToStudent(studentId: string, googleSub: string): Promise<void> {
-    await this.db.update(students).set({ googleSub, updatedAt: new Date() }).where(eq(students.id, studentId));
+    await this.db
+      .update(students)
+      .set({ googleSub, emailVerifiedAt: new Date(), updatedAt: new Date() })
+      .where(eq(students.id, studentId));
   }
 
   async isUsernameTaken(username: string): Promise<boolean> {
@@ -177,6 +299,7 @@ export class AuthService {
         authProvider: "google",
         googleSub: input.googleSub,
         filiere: input.filiere,
+        emailVerifiedAt: new Date(),
       })
       .returning();
     return student;

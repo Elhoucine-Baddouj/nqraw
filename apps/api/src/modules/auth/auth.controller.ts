@@ -16,10 +16,14 @@ import {
   studentCreateSchema,
   studentForgotPasswordSchema,
   studentLoginSchema,
+  studentResendVerificationCodeSchema,
   studentResetPasswordSchema,
+  studentVerifyEmailCodeSchema,
   type StudentCreateInput,
   type StudentForgotPasswordInput,
+  type StudentResendVerificationCodeInput,
   type StudentResetPasswordInput,
+  type StudentVerifyEmailCodeInput,
 } from "@bac/shared";
 import type { AppConfig } from "../../config/configuration";
 import { AuthService } from "./auth.service";
@@ -54,16 +58,26 @@ export class AuthController {
   @Post("student/login")
   @HttpCode(200)
   async studentLogin(
-    @Body(new ZodValidationPipe(studentLoginSchema)) body: { username: string; password: string },
+    @Body(new ZodValidationPipe(studentLoginSchema)) body: { gmail: string; password: string },
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const { token, student } = await this.authService.studentLogin(body.username, body.password, {
+    const result = await this.authService.studentLogin(body.gmail, body.password, {
       adminSessionActive: Boolean(req.cookies?.[ADMIN_SESSION_COOKIE]),
     });
 
-    res.cookie(STUDENT_SESSION_COOKIE, token, cookieOptions(process.env.NODE_ENV ?? "development"));
-    return { id: student.id, fullName: student.fullName, filiere: student.filiere };
+    if (result.status === "pending") {
+      await this.mailService.sendVerificationCodeEmail(result.gmail, result.code);
+      return this.pendingVerificationResponse(result);
+    }
+
+    res.cookie(STUDENT_SESSION_COOKIE, result.token, cookieOptions(process.env.NODE_ENV ?? "development"));
+    return {
+      id: result.student.id,
+      fullName: result.student.fullName,
+      filiere: result.student.filiere,
+      emailVerified: true,
+    };
   }
 
   @Post("student/signup")
@@ -71,14 +85,52 @@ export class AuthController {
   async studentSignup(
     @Body(new ZodValidationPipe(studentCreateSchema)) body: StudentCreateInput,
     @Req() req: Request,
-    @Res({ passthrough: true }) res: Response,
   ) {
-    const { token, student } = await this.authService.studentSignup(body, {
+    const result = await this.authService.studentSignup(body, {
       adminSessionActive: Boolean(req.cookies?.[ADMIN_SESSION_COOKIE]),
     });
 
+    await this.mailService.sendVerificationCodeEmail(result.gmail, result.code);
+    return this.pendingVerificationResponse(result);
+  }
+
+  /** En dev, si SMTP n'est pas configuré, renvoie aussi le code en clair pour rester testable sans boîte mail. */
+  private pendingVerificationResponse(result: { pendingToken: string; gmail: string; code: string }) {
+    const nodeEnv = this.config.get("nodeEnv", { infer: true });
+    const smtpConfigured = this.config.get("smtp", { infer: true }).configured;
+    const devCode = nodeEnv !== "production" && !smtpConfigured ? result.code : undefined;
+    return {
+      pendingVerification: true as const,
+      pendingToken: result.pendingToken,
+      gmail: result.gmail,
+      ...(devCode ? { devCode } : {}),
+    };
+  }
+
+  @Post("student/email/verify-code")
+  @HttpCode(200)
+  async verifyEmailCode(
+    @Body(new ZodValidationPipe(studentVerifyEmailCodeSchema)) body: StudentVerifyEmailCodeInput,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const { token, student } = await this.authService.verifyEmailCode(body.pendingToken, body.code);
     res.cookie(STUDENT_SESSION_COOKIE, token, cookieOptions(process.env.NODE_ENV ?? "development"));
-    return { id: student.id, fullName: student.fullName, filiere: student.filiere };
+    return { id: student.id, fullName: student.fullName, filiere: student.filiere, emailVerified: true };
+  }
+
+  @Post("student/email/resend-code")
+  @HttpCode(200)
+  async resendVerificationCode(@Body(new ZodValidationPipe(studentResendVerificationCodeSchema)) body: StudentResendVerificationCodeInput) {
+    const result = await this.authService.resendVerificationCode(body.pendingToken);
+    if (result.alreadyVerified || !result.code) {
+      return { ok: true, alreadyVerified: true };
+    }
+
+    await this.mailService.sendVerificationCodeEmail(result.gmail, result.code);
+    const nodeEnv = this.config.get("nodeEnv", { infer: true });
+    const smtpConfigured = this.config.get("smtp", { infer: true }).configured;
+    const devCode = nodeEnv !== "production" && !smtpConfigured ? result.code : undefined;
+    return { ok: true, alreadyVerified: false, ...(devCode ? { devCode } : {}) };
   }
 
   @Post("student/password/forgot")
@@ -128,7 +180,12 @@ export class AuthController {
     if (!student.fullName || !student.filiere) {
       throw new UnprocessableEntityException({ error: { code: "PROFILE_INCOMPLETE", message: "Profile incomplete" } });
     }
-    return { id: student.id, fullName: student.fullName, filiere: student.filiere };
+    return {
+      id: student.id,
+      fullName: student.fullName,
+      filiere: student.filiere,
+      emailVerified: Boolean(student.emailVerifiedAt),
+    };
   }
 
   @Post("admin/login")

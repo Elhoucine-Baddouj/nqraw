@@ -67,6 +67,17 @@ export const studentResetPasswordSchema = z.object({
 });
 export type StudentResetPasswordInput = z.infer<typeof studentResetPasswordSchema>;
 
+export const studentVerifyEmailCodeSchema = z.object({
+  pendingToken: z.string().min(1),
+  code: z.string().regex(/^\d{6}$/, "Code must be 6 digits"),
+});
+export type StudentVerifyEmailCodeInput = z.infer<typeof studentVerifyEmailCodeSchema>;
+
+export const studentResendVerificationCodeSchema = z.object({
+  pendingToken: z.string().min(1),
+});
+export type StudentResendVerificationCodeInput = z.infer<typeof studentResendVerificationCodeSchema>;
+
 /** Complément de profil après une première connexion Google réussie : pas de mot de passe (compte sans mot de passe local). */
 export const studentGoogleCompleteSignupSchema = z.object({
   pendingToken: z.string().min(1),

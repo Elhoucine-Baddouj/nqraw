@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { Search } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { useHomeSearch } from "./useHomeSearch";
 
 export function SearchBar({ className }: { className?: string }) {
+  const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [focused, setFocused] = useState(false);
   const results = useHomeSearch(query);
@@ -18,7 +20,7 @@ export function SearchBar({ className }: { className?: string }) {
           onChange={(event) => setQuery(event.target.value)}
           onFocus={() => setFocused(true)}
           onBlur={() => setTimeout(() => setFocused(false), 150)}
-          placeholder="Search subjects, tasks, notes..."
+          placeholder={t("search.placeholder")}
           className="w-full rounded-xl border border-white/[0.08] bg-[#0b111c] py-2.5 pl-10 pr-3 text-sm text-white outline-none transition placeholder:text-white/35 focus:border-accent-gold/35 focus:ring-2 focus:ring-accent-gold/20"
         />
       </div>
@@ -26,7 +28,7 @@ export function SearchBar({ className }: { className?: string }) {
       {showResults && (
         <div className="absolute left-0 right-0 top-full z-20 mt-2 max-h-80 overflow-y-auto rounded-xl border border-white/[0.08] bg-[#0b111c] shadow-2xl shadow-black/50">
           {results.length === 0 ? (
-            <p className="px-3 py-3 text-sm text-white/40">No results yet.</p>
+            <p className="px-3 py-3 text-sm text-white/40">{t("search.noResults")}</p>
           ) : (
             results.map((result) => (
               <button

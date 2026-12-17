@@ -20,7 +20,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useNavigate } from "react-router";
-import { SUBJECTS, SUBJECT_LABELS } from "@bac/shared";
+import { useTranslation } from "react-i18next";
+import { SUBJECTS } from "@bac/shared";
 import { useStudentMe } from "../auth/useAuth";
 import { usePlannerStore } from "../planner/plannerStore";
 import { usePdfProgressStore } from "../program/pdfProgressStore";
@@ -35,11 +36,11 @@ const SUBJECT_ICONS: Record<(typeof SUBJECTS)[number], LucideIcon> = {
 };
 
 const QUICK_TOOLS = [
-  { title: "Focus timer", detail: "Start a focused session", to: "/focus", icon: Timer, color: "text-amber-300", tile: "bg-amber-300/10", border: "hover:border-amber-300/30" },
-  { title: "Notes", detail: "Write a personal note", to: "/notes", icon: StickyNote, color: "text-rose-300", tile: "bg-rose-300/10", border: "hover:border-rose-300/30" },
-  { title: "Canvas", detail: "Sketch and think visually", to: "/canvas", icon: Palette, color: "text-violet-300", tile: "bg-violet-300/10", border: "hover:border-violet-300/30" },
-  { title: "Settings", detail: "Workspace preferences", to: "/settings", icon: Settings, color: "text-emerald-300", tile: "bg-emerald-300/10", border: "hover:border-emerald-300/30" },
-];
+  { key: "focus", to: "/focus", icon: Timer, color: "text-amber-300", tile: "bg-amber-300/10", border: "hover:border-amber-300/30" },
+  { key: "notes", to: "/notes", icon: StickyNote, color: "text-rose-300", tile: "bg-rose-300/10", border: "hover:border-rose-300/30" },
+  { key: "canvas", to: "/canvas", icon: Palette, color: "text-violet-300", tile: "bg-violet-300/10", border: "hover:border-violet-300/30" },
+  { key: "settings", to: "/settings", icon: Settings, color: "text-emerald-300", tile: "bg-emerald-300/10", border: "hover:border-emerald-300/30" },
+] as const;
 
 function localDateIso(date = new Date()): string {
   const year = date.getFullYear();
@@ -49,6 +50,7 @@ function localDateIso(date = new Date()): string {
 }
 
 export function HomePage() {
+  const { t, i18n } = useTranslation();
   const { data: student } = useStudentMe();
   const navigate = useNavigate();
   const blocks = usePlannerStore((state) => state.blocks);
@@ -58,7 +60,7 @@ export function HomePage() {
     [blocks, today],
   );
   const recents = usePdfProgressStore((state) => state.recents);
-  const todayLabel = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric" }).format(new Date());
+  const todayLabel = new Intl.DateTimeFormat(i18n.resolvedLanguage, { weekday: "long", month: "long", day: "numeric" }).format(new Date());
 
   return (
     <div className="space-y-8 sm:space-y-10">
@@ -78,23 +80,23 @@ export function HomePage() {
           <div className="max-w-4xl">
             <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-accent-gold/20 bg-black/25 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-accent-gold sm:text-[11px]">
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              Your BAC 2027 study space
+              {t("home.badge")}
             </div>
             <p className="text-sm font-medium text-white/60">{todayLabel}</p>
             <h1 id="home-title" className="mt-2 text-3xl font-semibold leading-[1.08] tracking-[-0.045em] text-white sm:text-4xl lg:text-[3.25rem]">
-              Welcome back<span className="text-accent-gold">, </span><span className="text-white">{student?.fullName || "student"}</span>
+              {t("home.welcomeBack")}<span className="text-accent-gold">, </span><span className="text-white">{student?.fullName || t("home.defaultName")}</span>
             </h1>
             <p className="mt-4 max-w-lg text-sm leading-6 text-white/65 sm:text-base">
-              A focused session today brings you one step closer to your goal. Your revision space is ready when you are.
+              {t("home.heroSubtitle")}
             </p>
             <div className="mt-5 flex flex-wrap items-center gap-3">
               {student?.filiere && (
                 <span className="rounded-full border border-white/10 bg-black/25 px-3 py-1.5 text-xs font-medium text-white/75">
-                  Track <span className="ml-1 font-semibold text-accent-gold">{student.filiere}</span>
+                  {t("home.trackLabel")} <span className="ml-1 font-semibold text-accent-gold">{student.filiere}</span>
                 </span>
               )}
               <span className="rounded-full border border-white/10 bg-black/25 px-3 py-1.5 text-xs font-medium text-white/65">
-                Keep your momentum
+                {t("home.momentum")}
               </span>
             </div>
             <div className="mt-7 flex flex-wrap gap-3">
@@ -102,7 +104,7 @@ export function HomePage() {
                 onClick={() => navigate("/program")}
                 className="group inline-flex items-center gap-2 rounded-xl bg-accent-gold px-4 py-3 text-sm font-semibold text-[#171106] shadow-[0_10px_30px_-14px_rgba(243,206,122,0.65)] transition hover:-translate-y-0.5 hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold focus-visible:ring-offset-2 focus-visible:ring-offset-black motion-reduce:transition-none motion-reduce:hover:translate-y-0"
               >
-                Explore the program
+                {t("home.exploreProgram")}
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
               </button>
               <button
@@ -110,7 +112,7 @@ export function HomePage() {
                 className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-black/20 px-4 py-3 text-sm font-medium text-white/85 transition hover:border-accent-gold/35 hover:bg-accent-gold/[0.06] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold/70"
               >
                 <CalendarDays className="h-4 w-4 text-accent-gold" aria-hidden="true" />
-                Plan a session
+                {t("home.planSession")}
               </button>
             </div>
           </div>
@@ -122,11 +124,11 @@ export function HomePage() {
       <section aria-labelledby="subjects-heading">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent-gold/80">Pick up where you need</p>
-            <h2 id="subjects-heading" className="mt-1 text-xl font-semibold tracking-tight text-white sm:text-2xl">Your subjects</h2>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent-gold/80">{t("home.pickUpWhereYouNeed")}</p>
+            <h2 id="subjects-heading" className="mt-1 text-xl font-semibold tracking-tight text-white sm:text-2xl">{t("home.yourSubjects")}</h2>
           </div>
           <button onClick={() => navigate("/program")} className="group inline-flex items-center gap-1.5 text-sm font-medium text-white/60 transition hover:text-accent-gold">
-            View all resources
+            {t("home.viewAllResources")}
             <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
           </button>
         </div>
@@ -144,12 +146,12 @@ export function HomePage() {
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-accent-gold/20 bg-accent-gold/[0.08] text-accent-gold transition group-hover:bg-accent-gold group-hover:text-[#171106]">
                   <Icon className="h-5 w-5" aria-hidden="true" />
                 </span>
-                <span className="mt-2 block text-sm font-semibold text-white">{SUBJECT_LABELS[subject]}</span>
+                <span className="mt-2 block text-sm font-semibold text-white">{t(`subjects.${subject}`)}</span>
                 <span className="mt-0.5 flex items-center justify-between text-[10px] text-white/40">
-                  Open subject
+                  {t("home.openSubject")}
                   <ArrowUpRight className="h-3.5 w-3.5 opacity-0 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100" aria-hidden="true" />
                 </span>
-                <span className="sr-only">Subject {index + 1} of {SUBJECTS.length}</span>
+                <span className="sr-only">{t("home.subjectOf", { index: index + 1, total: SUBJECTS.length })}</span>
               </button>
             );
           })}
@@ -158,11 +160,11 @@ export function HomePage() {
 
       <section aria-labelledby="tools-heading">
         <div className="mb-3">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent-gold/80">Quick access</p>
-          <h2 id="tools-heading" className="mt-1 text-xl font-semibold tracking-tight text-white sm:text-2xl">Study tools</h2>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent-gold/80">{t("home.quickAccess")}</p>
+          <h2 id="tools-heading" className="mt-1 text-xl font-semibold tracking-tight text-white sm:text-2xl">{t("home.studyTools")}</h2>
         </div>
         <div className="grid gap-2 sm:grid-cols-2">
-          {QUICK_TOOLS.map(({ title, detail, to, icon: Icon, color, tile, border }) => (
+          {QUICK_TOOLS.map(({ key, to, icon: Icon, color, tile, border }) => (
             <button
               key={to}
               onClick={() => navigate(to)}
@@ -170,8 +172,8 @@ export function HomePage() {
             >
               <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${tile} ${color}`}><Icon className="h-4 w-4" aria-hidden="true" /></span>
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold text-white/90">{title}</span>
-                <span className="mt-0.5 block text-xs text-white/40">{detail}</span>
+                <span className="block text-sm font-semibold text-white/90">{t(`home.tools.${key}.title`)}</span>
+                <span className="mt-0.5 block text-xs text-white/40">{t(`home.tools.${key}.detail`)}</span>
               </span>
               <ArrowUpRight className="h-4 w-4 shrink-0 text-accent-gold/55 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-accent-gold" aria-hidden="true" />
             </button>
@@ -185,22 +187,22 @@ export function HomePage() {
             <div className="flex items-center gap-3">
               <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-accent-gold/20 bg-accent-gold/[0.08] text-accent-gold"><FileText className="h-5 w-5" aria-hidden="true" /></span>
               <div>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/40">Continue learning</p>
-                <h2 id="recent-heading" className="mt-0.5 text-base font-semibold text-white">Recently opened</h2>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/40">{t("home.continueLearning")}</p>
+                <h2 id="recent-heading" className="mt-0.5 text-base font-semibold text-white">{t("home.recentlyOpened")}</h2>
               </div>
             </div>
             {recents.length > 0 && (
-              <button onClick={() => navigate("/program")} className="text-xs font-medium text-accent-gold/80 transition hover:text-accent-gold">Program</button>
+              <button onClick={() => navigate("/program")} className="text-xs font-medium text-accent-gold/80 transition hover:text-accent-gold">{t("home.program")}</button>
             )}
           </div>
 
           {recents.length === 0 ? (
             <div className="flex min-h-[126px] items-center justify-between gap-4 rounded-xl border border-dashed border-white/10 bg-black/10 px-4 py-4">
               <div>
-                <p className="text-sm font-medium text-white/80">Your study library is ready</p>
-                <p className="mt-1 max-w-xs text-xs leading-5 text-white/45">Open a lesson or PDF in Program and it will appear here for quick access.</p>
+                <p className="text-sm font-medium text-white/80">{t("home.libraryReadyTitle")}</p>
+                <p className="mt-1 max-w-xs text-xs leading-5 text-white/45">{t("home.libraryReadyDetail")}</p>
               </div>
-              <button onClick={() => navigate("/program")} aria-label="Browse program" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-accent-gold/25 text-accent-gold transition hover:bg-accent-gold hover:text-[#171106]">
+              <button onClick={() => navigate("/program")} aria-label={t("home.browseProgram")} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-accent-gold/25 text-accent-gold transition hover:bg-accent-gold hover:text-[#171106]">
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
@@ -230,12 +232,12 @@ export function HomePage() {
             <div className="flex items-center gap-3">
               <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-accent-gold/20 bg-accent-gold/[0.08] text-accent-gold"><ListChecks className="h-5 w-5" aria-hidden="true" /></span>
               <div>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/40">One step at a time</p>
-                <h2 id="plan-heading" className="mt-0.5 text-base font-semibold text-white">Today’s plan</h2>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/40">{t("home.oneStepAtATime")}</p>
+                <h2 id="plan-heading" className="mt-0.5 text-base font-semibold text-white">{t("home.todaysPlan")}</h2>
               </div>
             </div>
             <button onClick={() => navigate("/planner")} className="inline-flex items-center gap-1 text-xs font-medium text-accent-gold/80 transition hover:text-accent-gold">
-              Planner <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              {t("home.planner")} <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
 
@@ -244,11 +246,11 @@ export function HomePage() {
               <div className="flex items-start gap-3">
                 <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-accent-gold/75" aria-hidden="true" />
                 <div>
-                  <p className="text-sm font-medium text-white/80">A clear day is a fresh start</p>
-                  <p className="mt-1 max-w-xs text-xs leading-5 text-white/45">Add a study block and give your next session a place in the day.</p>
+                  <p className="text-sm font-medium text-white/80">{t("home.clearDayTitle")}</p>
+                  <p className="mt-1 max-w-xs text-xs leading-5 text-white/45">{t("home.clearDayDetail")}</p>
                 </div>
               </div>
-              <button onClick={() => navigate("/planner")} className="shrink-0 rounded-lg border border-accent-gold/25 px-3 py-2 text-xs font-semibold text-accent-gold transition hover:bg-accent-gold hover:text-[#171106]">Open planner</button>
+              <button onClick={() => navigate("/planner")} className="shrink-0 rounded-lg border border-accent-gold/25 px-3 py-2 text-xs font-semibold text-accent-gold transition hover:bg-accent-gold hover:text-[#171106]">{t("home.openPlanner")}</button>
             </div>
           ) : (
             <ul className="space-y-2">
@@ -262,7 +264,9 @@ export function HomePage() {
                   <span className="shrink-0 rounded-lg border border-white/[0.08] bg-black/15 px-2.5 py-1.5 text-[11px] font-medium tabular-nums text-white/60">{block.startTime} - {block.endTime}</span>
                 </li>
               ))}
-              {todaysBlocks.length > 4 && <li className="pt-1 text-center text-xs text-white/40">+ {todaysBlocks.length - 4} more planned sessions</li>}
+              {todaysBlocks.length > 4 && (
+                <li className="pt-1 text-center text-xs text-white/40">{t("home.morePlannedSessions", { count: todaysBlocks.length - 4 })}</li>
+              )}
             </ul>
           )}
         </section>

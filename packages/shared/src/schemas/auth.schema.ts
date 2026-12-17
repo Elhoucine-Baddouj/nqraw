@@ -1,7 +1,8 @@
 import { z } from "zod";
+import { gmailSchema } from "./student.schema";
 
 export const studentLoginSchema = z.object({
-  username: z.string().min(1, "Username is required"),
+  gmail: gmailSchema,
   password: z.string().min(1, "Password is required"),
 });
 export type StudentLoginInput = z.infer<typeof studentLoginSchema>;
