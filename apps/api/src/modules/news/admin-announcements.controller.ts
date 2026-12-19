@@ -25,6 +25,11 @@ export class AdminAnnouncementsController {
     return this.newsService.listAnnouncements(query);
   }
 
+  @Get(":id/comments")
+  async listComments(@Param("id") id: string) {
+    return this.newsService.listComments(id);
+  }
+
   @Post()
   @HttpCode(201)
   @UseInterceptors(FileInterceptor("image", { storage: memoryStorage(), limits: { fileSize: FILE_LIMITS.announcementImage.maxBytes } }))

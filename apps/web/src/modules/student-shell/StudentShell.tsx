@@ -1,13 +1,21 @@
-import { useState } from "react";
-import { Bot, LogOut, Menu } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Bot, LogOut, Menu, Search } from "lucide-react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { useTranslation } from "react-i18next";
-import logo from "../../assets/logo.png";
 import { useStudentLogout, useStudentMe } from "../auth/useAuth";
 import { STUDENT_DESTINATIONS } from "./navigation";
 import { NavDrawer } from "./NavDrawer";
 import { SearchBar } from "./SearchBar";
 import { useScopeLocalStoresToStudent } from "./useScopeLocalStores";
+import { usePlatformTimeTracker } from "../stats/useStudyTimeTracking";
+
+const NAV_ICON_COLORS: Record<string, string> = {
+  "/home": "text-cyan-400",
+  "/planner": "text-amber-400",
+  "/program": "text-violet-300",
+  "/news": "text-rose-400",
+  "/my-space": "text-emerald-400",
+};
 
 export function StudentShell() {
   const { t } = useTranslation();
@@ -15,123 +23,115 @@ export function StudentShell() {
   const { pathname } = useLocation();
   const logout = useStudentLogout();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   useScopeLocalStoresToStudent(student?.id);
+  usePlatformTimeTracker();
+
+  useEffect(() => setSearchOpen(false), [pathname]);
 
   const primaryDestinations = STUDENT_DESTINATIONS.filter((destination) => destination.primary);
-  const isHome = pathname === "/home";
 
   return (
-    <div className="student-app min-h-screen bg-black text-white">
-      <div className="relative">
-        <header className="sticky top-0 z-30 border-b border-white/[0.07] bg-black/90 shadow-[0_10px_35px_-28px_rgba(0,0,0,0.9)] backdrop-blur-2xl">
-          <div className="mx-auto flex max-w-[1440px] items-center gap-3 px-4 py-3 sm:px-6 lg:gap-5 lg:px-8">
-            <Link to="/home" aria-label={t("nav.studentHome")} className="flex shrink-0 items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold/80">
-              <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-accent-gold p-1.5 shadow-[0_6px_20px_-10px_rgba(243,206,122,0.85)]">
-                <img src={logo} alt="" className="h-full w-full object-contain" draggable={false} />
-              </span>
-              <span className="hidden sm:block">
-                <span className="block text-[13px] font-bold tracking-[0.18em] text-white">NQRAW</span>
-                <span className="mt-0.5 block text-[9px] font-medium uppercase tracking-[0.15em] text-white/40">{t("nav.studentWorkspace")}</span>
-              </span>
-            </Link>
+    <div className="student-app flex min-h-screen flex-col bg-black text-white">
+      <header className="sticky top-0 z-40 shrink-0 border-b border-white/[0.1] bg-black/95 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-4 px-4 sm:px-6">
+          <button
+            onClick={() => setDrawerOpen(true)}
+            aria-label={t("nav.openMenu")}
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-violet-300 transition hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300/70"
+          >
+            <Menu className="h-[18px] w-[18px]" aria-hidden="true" />
+          </button>
 
-            <nav aria-label="Main navigation" className="hidden flex-1 items-center gap-1 xl:flex">
-              {primaryDestinations.map(({ to, labelKey, icon: Icon }) => (
-                <NavLink
-                  key={to}
-                  to={to}
-                  className={({ isActive }) =>
-                    `flex items-center gap-2 rounded-xl px-3 py-2.5 text-[13px] font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold/70 ${
-                      isActive
-                        ? "bg-accent-gold text-[#171106] shadow-[0_7px_20px_-12px_rgba(243,206,122,0.7)]"
-                        : "text-white/55 hover:bg-white/[0.045] hover:text-white/90"
-                    }`
-                  }
-                >
-                  <Icon className="h-4 w-4" aria-hidden="true" />
-                  {t(labelKey)}
-                </NavLink>
-              ))}
-            </nav>
+          <Link to="/home" aria-label={t("nav.studentHome")} className="flex h-12 w-[94px] shrink-0 items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300/70 sm:w-[104px]">
+            <img src="/nqraw-wordmark.png" alt="NQraw" className="h-auto max-h-11 w-full object-contain" draggable={false} />
+          </Link>
 
+          <nav aria-label={t("nav.mainNavigation")} className="hidden min-w-0 flex-1 items-center gap-1 xl:flex">
+            {primaryDestinations.map(({ to, labelKey, icon: Icon }) => (
+              <NavLink
+                key={to}
+                to={to}
+                className={({ isActive }) =>
+                  `relative flex shrink-0 items-center gap-2 rounded-xl border border-transparent px-3 py-2 text-[12px] font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300/70 ${
+                    isActive
+                      ? "border-white/[0.08] bg-[#191919] text-white after:absolute after:inset-x-2 after:-bottom-[9px] after:h-[2px] after:rounded-full after:bg-white"
+                      : "text-white/60 hover:bg-white/[0.045] hover:text-white"
+                  }`
+                }
+              >
+                <Icon className={`h-4 w-4 ${NAV_ICON_COLORS[to] ?? "text-violet-300"}`} aria-hidden="true" />
+                {t(labelKey)}
+              </NavLink>
+            ))}
+          </nav>
+
+          <div className="ml-auto flex shrink-0 items-center gap-1.5 xl:ml-0">
             <NavLink
               to="/assistant"
               aria-label={t("nav.openAiAssistant")}
               title={t("nav.aiAssistant")}
               className={({ isActive }) =>
-                `ml-auto flex h-10 shrink-0 items-center gap-2 rounded-xl border px-3 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300/70 xl:ml-0 ${
-                  isActive
-                    ? "border-violet-300/35 bg-gradient-to-r from-violet-500 to-indigo-500 text-white shadow-[0_7px_24px_-12px_rgba(139,92,246,0.85)]"
-                    : "border-violet-300/20 bg-violet-300/[0.08] text-violet-200 hover:border-violet-300/40 hover:bg-violet-300/[0.14]"
+                `flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[11px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300/70 ${
+                  isActive ? "bg-violet-400/20 text-violet-100" : "text-violet-300/80 hover:bg-violet-300/[0.08] hover:text-violet-200"
                 }`
               }
             >
               <Bot className="h-4 w-4" aria-hidden="true" />
-              <span>{t("nav.ai")}</span>
+              <span className="hidden sm:inline">{t("nav.ai")}</span>
             </NavLink>
-
-            {!isHome && <SearchBar className="hidden max-w-[290px] flex-1 xl:block" />}
-
             <button
-              onClick={() => setDrawerOpen(true)}
-              className="hidden rounded-xl border border-white/[0.08] px-3 py-2 text-xs font-medium text-white/60 transition hover:border-accent-gold/20 hover:bg-white/[0.04] hover:text-white xl:block"
+              onClick={() => setSearchOpen((open) => !open)}
+              aria-label={searchOpen ? t("search.close") : t("search.open")}
+              aria-expanded={searchOpen}
+              className={`flex h-8 w-8 items-center justify-center rounded-full transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300/70 ${searchOpen ? "bg-white/[0.08] text-violet-200" : "text-violet-300 hover:bg-white/[0.05]"}`}
             >
-              {t("nav.more")}
+              <Search className="h-[17px] w-[17px]" aria-hidden="true" />
             </button>
-
             <button
               onClick={() => logout.mutate()}
-              className="hidden items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-white/50 transition hover:bg-red-400/[0.07] hover:text-red-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold/70 xl:flex"
+              aria-label={t("nav.signOut")}
               title={student ? t("nav.signOutWithName", { name: student.fullName }) : t("nav.signOut")}
+              className="flex h-8 w-8 items-center justify-center rounded-full text-violet-300 transition hover:bg-white/[0.05] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300/70"
             >
-              <LogOut className="h-4 w-4" aria-hidden="true" />
-              {t("nav.signOut")}
-            </button>
-
-            <button
-              onClick={() => setDrawerOpen(true)}
-              aria-label={t("nav.openMenu")}
-              className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.09] bg-white/[0.035] text-white/75 transition hover:border-accent-gold/30 hover:text-accent-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold/70 xl:hidden"
-            >
-              <Menu className="h-5 w-5" aria-hidden="true" />
+              <LogOut className="h-[17px] w-[17px]" aria-hidden="true" />
             </button>
           </div>
+        </div>
+        {searchOpen && (
+          <div className="border-t border-white/[0.06] bg-black/95 px-4 py-3 sm:px-6 xl:absolute xl:right-12 xl:top-[calc(100%+8px)] xl:w-[390px] xl:rounded-2xl xl:border xl:border-white/10 xl:p-3 xl:shadow-2xl">
+            <SearchBar autoFocus className="w-full" />
+          </div>
+        )}
+      </header>
 
-          {!isHome && (
-            <div className="mx-auto max-w-[1440px] px-4 pb-3 sm:px-6 lg:px-8 xl:hidden">
-              <SearchBar />
-            </div>
-          )}
-        </header>
+      <main className="mx-auto flex min-h-0 w-full max-w-[1440px] flex-1 flex-col px-4 pb-28 pt-8 sm:px-6 sm:pt-10 xl:px-0 xl:pb-16">
+        <Outlet />
+      </main>
 
-        <main className="mx-auto max-w-[1440px] px-4 pb-28 pt-6 sm:px-6 sm:pt-8 lg:px-8 xl:pb-12">
-          <Outlet />
-        </main>
+      <nav aria-label={t("nav.mobileNavigation")} className="fixed inset-x-0 bottom-0 z-30 flex border-t border-white/[0.12] bg-black/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl xl:hidden">
+        {primaryDestinations.map(({ to, labelKey, icon: Icon }) => (
+          <NavLink
+            key={to}
+            to={to}
+            className={({ isActive }) =>
+              `relative flex min-w-0 flex-1 flex-col items-center gap-1 py-2.5 text-[9px] font-medium leading-none transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-300/70 ${
+                isActive ? "text-white" : "text-white/45 hover:text-white/80"
+              }`
+            }
+          >
+            {({ isActive }) => (
+              <>
+                {isActive && <span className="absolute inset-x-4 top-0 h-0.5 rounded-full bg-white" aria-hidden="true" />}
+                <Icon className={`h-[18px] w-[18px] ${NAV_ICON_COLORS[to] ?? "text-violet-300"}`} aria-hidden="true" />
+                {t(labelKey)}
+              </>
+            )}
+          </NavLink>
+        ))}
+      </nav>
 
-        <nav aria-label="Mobile navigation" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-white/[0.08] bg-black/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-12px_36px_-24px_rgba(0,0,0,0.9)] backdrop-blur-2xl xl:hidden">
-          {primaryDestinations.map(({ to, labelKey, icon: Icon }) => (
-            <NavLink
-              key={to}
-              to={to}
-              className={({ isActive }) =>
-                `relative flex flex-1 flex-col items-center gap-1 py-2.5 text-[10px] font-medium leading-none transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-gold/70 ${
-                  isActive ? "text-accent-gold" : "text-white/45 hover:text-white/80"
-                }`
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  {isActive && <span className="absolute inset-x-4 top-0 h-0.5 rounded-full bg-accent-gold" aria-hidden="true" />}
-                  <Icon className="h-5 w-5" aria-hidden="true" />
-                  {t(labelKey)}
-                </>
-              )}
-            </NavLink>
-          ))}
-        </nav>
-
-        <NavDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
-      </div>
+      <NavDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
     </div>
   );
 }

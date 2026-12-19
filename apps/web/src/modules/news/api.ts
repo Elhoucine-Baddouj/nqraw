@@ -21,8 +21,26 @@ export interface PdfLibraryItem {
   updatedAt: string;
 }
 
+export interface AnnouncementWithCounts extends Announcement {
+  likeCount: number;
+  commentCount: number;
+}
+
+export interface AnnouncementWithEngagement extends AnnouncementWithCounts {
+  likedByMe: boolean;
+}
+
+export interface AnnouncementComment {
+  id: string;
+  announcementId: string;
+  studentId: string;
+  content: string;
+  createdAt: string;
+  authorName: string;
+}
+
 export interface NewsFeed {
-  announcements: Announcement[];
+  announcements: AnnouncementWithEngagement[];
   pdfBooks: PdfLibraryItem[];
 }
 
@@ -65,8 +83,15 @@ async function createPdfLibraryItem(input: { title: string; description?: string
 
 export const newsApi = {
   getFeed: () => apiClient.get<NewsFeed>("/news"),
-  listAnnouncements: (page: number) => apiClient.get<Page<Announcement>>(`/admin/announcements?page=${page}&pageSize=20`),
+  listAnnouncements: (page: number) => apiClient.get<Page<AnnouncementWithCounts>>(`/admin/announcements?page=${page}&pageSize=20`),
+  listAdminAnnouncementComments: (id: string) => apiClient.get<AnnouncementComment[]>(`/admin/announcements/${id}/comments`),
   createAnnouncement,
+  toggleAnnouncementLike: (id: string) => apiClient.post<{ liked: boolean; likeCount: number }>(`/news/announcements/${id}/like`),
+  listAnnouncementComments: (id: string) => apiClient.get<AnnouncementComment[]>(`/news/announcements/${id}/comments`),
+  createAnnouncementComment: (id: string, content: string) =>
+    apiClient.post<AnnouncementComment>(`/news/announcements/${id}/comments`, { content }),
+  deleteAnnouncementComment: (id: string, commentId: string) =>
+    apiClient.delete<void>(`/news/announcements/${id}/comments/${commentId}`),
   updateAnnouncement: (id: string, input: { title?: string; message?: string }) =>
     apiClient.patch<Announcement>(`/admin/announcements/${id}`, input),
   deleteAnnouncement: (id: string) => apiClient.delete<void>(`/admin/announcements/${id}`),

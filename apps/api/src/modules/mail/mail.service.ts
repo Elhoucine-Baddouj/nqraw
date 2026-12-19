@@ -40,6 +40,24 @@ export class MailService {
     );
   }
 
+  /** `replyTo` pointe vers l'élève : l'admin peut répondre directement depuis son client mail. */
+  async sendContactMessage(
+    student: { fullName: string; gmail: string; username: string },
+    input: { subject: string; message: string },
+  ): Promise<void> {
+    const smtp = this.config.get("smtp", { infer: true });
+    const contactAdminEmail = this.config.get("contactAdminEmail", { infer: true });
+    const subject = `[NQraw contact] ${input.subject}`;
+    const text = `From: ${student.fullName} (@${student.username}) <${student.gmail}>\n\n${input.message}`;
+
+    if (this.transporter) {
+      await this.transporter.sendMail({ from: smtp.from, to: contactAdminEmail, replyTo: student.gmail, subject, text });
+      return;
+    }
+
+    this.logger.warn(`SMTP not configured — contact message NOT sent to ${contactAdminEmail}. From ${student.gmail}: ${input.subject}`);
+  }
+
   async sendVerificationCodeEmail(to: string, code: string): Promise<void> {
     const smtp = this.config.get("smtp", { infer: true });
     const subject = "Your BAC Study Workspace verification code";

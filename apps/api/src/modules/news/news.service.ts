@@ -1,9 +1,20 @@
 import { randomUUID } from "node:crypto";
-import { ConflictException, Inject, Injectable, NotFoundException, PayloadTooLargeException, UnsupportedMediaTypeException } from "@nestjs/common";
-import { count, desc, eq } from "drizzle-orm";
+import {
+  ConflictException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  NotFoundException,
+  PayloadTooLargeException,
+  UnsupportedMediaTypeException,
+} from "@nestjs/common";
+import { and, asc, count, desc, eq } from "drizzle-orm";
 import { DATABASE_CONNECTION } from "../../database/database.module";
 import {
   announcements,
+  announcementLikes,
+  announcementComments,
+  students,
   auditLog,
   pdfLibraryItems,
   type Announcement,
@@ -28,6 +39,24 @@ export interface UploadedFileInput {
   buffer: Buffer;
 }
 
+export interface AnnouncementWithCounts extends Announcement {
+  likeCount: number;
+  commentCount: number;
+}
+
+export interface AnnouncementWithEngagement extends AnnouncementWithCounts {
+  likedByMe: boolean;
+}
+
+export interface AnnouncementCommentWithAuthor {
+  id: string;
+  announcementId: string;
+  studentId: string;
+  content: string;
+  createdAt: Date;
+  authorName: string;
+}
+
 @Injectable()
 export class NewsService {
   constructor(
@@ -35,12 +64,108 @@ export class NewsService {
     @Inject(STORAGE_PROVIDER) private readonly storage: StorageProvider,
   ) {}
 
-  async getFeed(): Promise<{ announcements: Announcement[]; pdfBooks: PdfLibraryItem[] }> {
-    const [feedAnnouncements, pdfBooks] = await Promise.all([
+  /** Agrège les compteurs like/commentaire pour un lot d'annonces en 2 requêtes groupées, jamais une par annonce. */
+  private async attachEngagementCounts<T extends { id: string }>(items: T[]): Promise<Array<T & { likeCount: number; commentCount: number }>> {
+    if (items.length === 0) {
+      return [] as Array<T & { likeCount: number; commentCount: number }>;
+    }
+
+    const [likeCounts, commentCounts] = await Promise.all([
+      this.db.select({ announcementId: announcementLikes.announcementId, value: count() }).from(announcementLikes).groupBy(announcementLikes.announcementId),
+      this.db
+        .select({ announcementId: announcementComments.announcementId, value: count() })
+        .from(announcementComments)
+        .groupBy(announcementComments.announcementId),
+    ]);
+
+    const likeCountByAnnouncement = new Map(likeCounts.map((row) => [row.announcementId, row.value]));
+    const commentCountByAnnouncement = new Map(commentCounts.map((row) => [row.announcementId, row.value]));
+
+    return items.map((item) => ({
+      ...item,
+      likeCount: likeCountByAnnouncement.get(item.id) ?? 0,
+      commentCount: commentCountByAnnouncement.get(item.id) ?? 0,
+    })) as Array<T & { likeCount: number; commentCount: number }>;
+  }
+
+  async getFeed(studentId: string): Promise<{ announcements: AnnouncementWithEngagement[]; pdfBooks: PdfLibraryItem[] }> {
+    const [feedAnnouncements, pdfBooks, myLikes] = await Promise.all([
       this.db.select().from(announcements).orderBy(desc(announcements.createdAt)),
       this.db.select().from(pdfLibraryItems).orderBy(desc(pdfLibraryItems.createdAt)),
+      this.db.select({ announcementId: announcementLikes.announcementId }).from(announcementLikes).where(eq(announcementLikes.studentId, studentId)),
     ]);
-    return { announcements: feedAnnouncements, pdfBooks };
+
+    const likedAnnouncementIds = new Set(myLikes.map((row) => row.announcementId));
+    const withCounts = await this.attachEngagementCounts(feedAnnouncements);
+    const enrichedAnnouncements: AnnouncementWithEngagement[] = withCounts.map((announcement) => ({
+      ...announcement,
+      likedByMe: likedAnnouncementIds.has(announcement.id),
+    }));
+
+    return { announcements: enrichedAnnouncements, pdfBooks };
+  }
+
+  // --- Likes & comments (étudiants) -----------------------------------------
+
+  /** Toggle idempotent : un double-clic rapide ne crée pas deux lignes grâce à la contrainte unique. */
+  async toggleLike(announcementId: string, studentId: string): Promise<{ liked: boolean; likeCount: number }> {
+    await this.getAnnouncementOrThrow(announcementId);
+
+    const [existing] = await this.db
+      .select()
+      .from(announcementLikes)
+      .where(and(eq(announcementLikes.announcementId, announcementId), eq(announcementLikes.studentId, studentId)))
+      .limit(1);
+
+    if (existing) {
+      await this.db.delete(announcementLikes).where(eq(announcementLikes.id, existing.id));
+    } else {
+      await this.db.insert(announcementLikes).values({ announcementId, studentId }).onConflictDoNothing();
+    }
+
+    const [{ value: likeCount }] = await this.db
+      .select({ value: count() })
+      .from(announcementLikes)
+      .where(eq(announcementLikes.announcementId, announcementId));
+
+    return { liked: !existing, likeCount };
+  }
+
+  async listComments(announcementId: string): Promise<AnnouncementCommentWithAuthor[]> {
+    await this.getAnnouncementOrThrow(announcementId);
+    return this.db
+      .select({
+        id: announcementComments.id,
+        announcementId: announcementComments.announcementId,
+        studentId: announcementComments.studentId,
+        content: announcementComments.content,
+        createdAt: announcementComments.createdAt,
+        authorName: students.fullName,
+      })
+      .from(announcementComments)
+      .innerJoin(students, eq(students.id, announcementComments.studentId))
+      .where(eq(announcementComments.announcementId, announcementId))
+      .orderBy(asc(announcementComments.createdAt));
+  }
+
+  async createComment(announcementId: string, studentId: string, content: string): Promise<AnnouncementCommentWithAuthor> {
+    await this.getAnnouncementOrThrow(announcementId);
+
+    const [row] = await this.db.insert(announcementComments).values({ announcementId, studentId, content }).returning();
+    const [student] = await this.db.select({ fullName: students.fullName }).from(students).where(eq(students.id, studentId)).limit(1);
+
+    return { ...row, authorName: student?.fullName ?? "" };
+  }
+
+  async deleteComment(announcementId: string, commentId: string, studentId: string): Promise<void> {
+    const [comment] = await this.db.select().from(announcementComments).where(eq(announcementComments.id, commentId)).limit(1);
+    if (!comment || comment.announcementId !== announcementId) {
+      throw new NotFoundException({ error: { code: "COMMENT_NOT_FOUND", message: "Comment not found" } });
+    }
+    if (comment.studentId !== studentId) {
+      throw new ForbiddenException({ error: { code: "NOT_COMMENT_OWNER", message: "You can only delete your own comments" } });
+    }
+    await this.db.delete(announcementComments).where(eq(announcementComments.id, commentId));
   }
 
   private async recordAudit(actorAdminId: string, action: string, targetType: string, targetId: string, metadata: Record<string, unknown> = {}) {
@@ -49,8 +174,8 @@ export class NewsService {
 
   // --- Announcements -------------------------------------------------------
 
-  async listAnnouncements(query: AdminPaginationQuery): Promise<{ items: Announcement[]; total: number; page: number; pageSize: number }> {
-    const [items, [{ value: total }]] = await Promise.all([
+  async listAnnouncements(query: AdminPaginationQuery): Promise<{ items: AnnouncementWithCounts[]; total: number; page: number; pageSize: number }> {
+    const [rawItems, [{ value: total }]] = await Promise.all([
       this.db
         .select()
         .from(announcements)
@@ -59,6 +184,7 @@ export class NewsService {
         .offset((query.page - 1) * query.pageSize),
       this.db.select({ value: count() }).from(announcements),
     ]);
+    const items = await this.attachEngagementCounts(rawItems);
     return { items, total, page: query.page, pageSize: query.pageSize };
   }
 

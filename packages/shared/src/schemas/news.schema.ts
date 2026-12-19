@@ -24,6 +24,11 @@ export const pdfLibraryItemUpdateSchema = z.object({
 });
 export type PdfLibraryItemUpdateInput = z.infer<typeof pdfLibraryItemUpdateSchema>;
 
+export const announcementCommentCreateSchema = z.object({
+  content: z.string().trim().min(1, "Comment cannot be empty").max(1_000, "Comment is too long"),
+});
+export type AnnouncementCommentCreateInput = z.infer<typeof announcementCommentCreateSchema>;
+
 export const adminPaginationQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(20),

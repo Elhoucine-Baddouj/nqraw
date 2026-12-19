@@ -9,7 +9,6 @@ import {
   describeStudentSpaceError,
 } from "./useStudentSpace";
 import { studentSpaceFileUrl, type StudentSpaceFile, type StudentSpaceFolder } from "./api";
-import { StudentPageHeader } from "../student-shell/StudentPageHeader";
 
 function formatSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -50,15 +49,19 @@ export function MySpacePage() {
   };
 
   return (
-    <div className="space-y-6">
-      <StudentPageHeader
-        eyebrow="Your private library"
-        title="My Space"
-        description="Keep your personal revision files organized and close at hand."
-        action={<div className="flex flex-wrap items-center gap-2">
+    <div className="space-y-3.5">
+      <section className="relative isolate flex min-h-[220px] flex-col justify-between gap-6 overflow-hidden rounded-[26px] border border-white/[0.24] bg-[linear-gradient(135deg,#151515_0%,#242424_55%,#171717_100%)] px-5 py-6 sm:flex-row sm:items-end sm:px-8 sm:py-8">
+        <span className="pointer-events-none absolute -right-4 -top-24 -z-10 h-[300px] w-[300px] rounded-full border border-white/[0.12]" aria-hidden="true" />
+        <span className="pointer-events-none absolute -right-12 -top-16 -z-10 h-[220px] w-[220px] rounded-full border border-white/[0.08]" aria-hidden="true" />
+        <div className="max-w-[580px]">
+          <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-white/90">Your private library</p>
+          <h1 className="mt-3 text-4xl font-semibold leading-none tracking-[-0.05em] text-white sm:text-[44px]">My Space</h1>
+          <p className="mt-3 max-w-xl text-xs leading-5 text-white/60 sm:text-sm sm:leading-6">Keep your study files together. Create folders, then upload images and PDFs from your phone or laptop.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 sm:pb-1">
           <button
             onClick={() => setFolderFormOpen((o) => !o)}
-            className="flex items-center gap-2 rounded-xl border border-white/10 bg-surface-raised px-3 py-2.5 text-sm text-white/75 transition hover:border-accent-gold/30 hover:text-white"
+            className="flex items-center gap-2 rounded-xl border border-white/[0.14] bg-[#101010] px-3.5 py-2.5 text-xs font-semibold text-white/85 transition hover:border-violet-300/35 hover:text-white"
           >
             {folderFormOpen ? <X className="h-4 w-4" /> : <FolderPlus className="h-4 w-4" />}
             {folderFormOpen ? "Cancel" : "New folder"}
@@ -66,7 +69,7 @@ export function MySpacePage() {
           <button
             onClick={() => fileInputRef.current?.click()}
             disabled={uploadFiles.isPending}
-            className="flex items-center gap-2 rounded-xl border border-accent-gold/30 bg-accent-gold px-3 py-2.5 text-sm font-semibold text-[#171106] transition hover:brightness-105 disabled:opacity-40"
+            className="flex items-center gap-2 rounded-xl bg-accent-lavender-strong px-3.5 py-2.5 text-xs font-semibold text-black shadow-[0_8px_24px_-13px_rgba(143,123,255,.75)] transition hover:brightness-110 disabled:opacity-40"
           >
             {uploadFiles.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
             {uploadFiles.isPending ? "Uploading…" : "Upload files"}
@@ -82,8 +85,10 @@ export function MySpacePage() {
               e.target.value = "";
             }}
           />
-        </div>}
-      />
+        </div>
+      </section>
+
+      <p className="flex items-center gap-2 px-1 text-[10px] leading-4 text-white/45"><Folder className="h-3.5 w-3.5 shrink-0 text-white/65" aria-hidden="true" />Preview storage uses the app instance's local disk and may not survive a reset or redeploy.</p>
 
       {folderFormOpen && (
         <form onSubmit={submitFolder} className="flex items-center gap-2 rounded-2xl border border-white/5 bg-surface p-4">

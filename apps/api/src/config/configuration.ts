@@ -35,6 +35,8 @@ export interface AppConfig {
     model: string;
     configured: boolean;
   };
+  /** Boîte aux lettres fixe recevant les messages du formulaire "Contacter l'administration". */
+  contactAdminEmail: string;
 }
 
 function required(name: string): string {
@@ -97,5 +99,6 @@ export function loadConfig(): AppConfig {
       model: process.env.GEMINI_MODEL ?? "gemini-flash-lite-latest",
       configured: Boolean(process.env.GEMINI_API_KEY),
     },
+    contactAdminEmail: process.env.CONTACT_ADMIN_EMAIL ?? "latifferan3@gmail.com",
   };
 }

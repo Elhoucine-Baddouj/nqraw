@@ -30,7 +30,7 @@ export function ForgotPasswordPage() {
 
       {forgotPassword.isSuccess ? (
         <div className="space-y-4">
-          <p role="status" className="rounded-xl border border-accent-gold/20 bg-accent-gold/[0.07] px-3.5 py-3 text-sm leading-relaxed text-amber-50/90">
+          <p role="status" className="rounded-xl border border-accent-gold/20 bg-accent-gold/[0.07] px-3.5 py-3 text-sm leading-relaxed text-accent-lavender/90">
             {forgotPassword.data.message}
           </p>
           {forgotPassword.data.devResetUrl && (
@@ -66,7 +66,7 @@ export function ForgotPasswordPage() {
             type="submit"
             disabled={forgotPassword.isPending}
             aria-busy={forgotPassword.isPending}
-            className="group flex w-full items-center justify-center gap-2 rounded-xl border border-accent-gold/45 bg-accent-gold px-4 py-3.5 text-sm font-semibold text-[#171106] shadow-[0_10px_30px_-14px_rgba(243,206,122,0.75)] transition duration-200 hover:-translate-y-0.5 hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold focus-visible:ring-offset-2 focus-visible:ring-offset-[#06101c] motion-reduce:transition-none motion-reduce:hover:translate-y-0 disabled:translate-y-0 disabled:cursor-wait disabled:opacity-65"
+            className="group flex w-full items-center justify-center gap-2 rounded-xl border border-accent-gold/45 bg-accent-gold px-4 py-3.5 text-sm font-semibold text-[#08080d] shadow-[0_10px_30px_-14px_rgba(143,123,255,0.45)] transition duration-200 hover:-translate-y-0.5 hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold focus-visible:ring-offset-2 focus-visible:ring-offset-[#09090f] motion-reduce:transition-none motion-reduce:hover:translate-y-0 disabled:translate-y-0 disabled:cursor-wait disabled:opacity-65"
           >
             {forgotPassword.isPending ? (
               <>

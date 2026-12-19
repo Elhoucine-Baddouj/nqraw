@@ -1,7 +1,10 @@
-import { Controller, Get, Inject, NotFoundException, Param, Res, UseGuards } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, Inject, NotFoundException, Param, Post, Res, UseGuards } from "@nestjs/common";
 import type { Response } from "express";
+import { announcementCommentCreateSchema, type AnnouncementCommentCreateInput } from "@bac/shared";
 import { STORAGE_PROVIDER, type StorageProvider } from "@bac/storage";
 import { StudentAuthGuard } from "../auth/guards/student-auth.guard";
+import { CurrentStudentId } from "../auth/decorators/current-student.decorator";
+import { ZodValidationPipe } from "../../common/pipes/zod-validation.pipe";
 import { NewsService } from "./news.service";
 
 @Controller("api/v1/news")
@@ -13,8 +16,35 @@ export class NewsController {
   ) {}
 
   @Get()
-  async getFeed() {
-    return this.newsService.getFeed();
+  async getFeed(@CurrentStudentId() studentId: string) {
+    return this.newsService.getFeed(studentId);
+  }
+
+  @Post("announcements/:id/like")
+  @HttpCode(200)
+  async toggleLike(@Param("id") id: string, @CurrentStudentId() studentId: string) {
+    return this.newsService.toggleLike(id, studentId);
+  }
+
+  @Get("announcements/:id/comments")
+  async listComments(@Param("id") id: string) {
+    return this.newsService.listComments(id);
+  }
+
+  @Post("announcements/:id/comments")
+  @HttpCode(201)
+  async createComment(
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(announcementCommentCreateSchema)) body: AnnouncementCommentCreateInput,
+    @CurrentStudentId() studentId: string,
+  ) {
+    return this.newsService.createComment(id, studentId, body.content);
+  }
+
+  @Delete("announcements/:id/comments/:commentId")
+  @HttpCode(204)
+  async deleteComment(@Param("id") id: string, @Param("commentId") commentId: string, @CurrentStudentId() studentId: string) {
+    await this.newsService.deleteComment(id, commentId, studentId);
   }
 
   @Get("announcements/:id/image")

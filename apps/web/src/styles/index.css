@@ -6,11 +6,12 @@
 html,
 body {
   background-color: #000000;
+  color: #f5f5f7;
 }
 
 .auth-dark-input {
   color-scheme: dark;
-  background-color: #080b13;
+  background-color: #101014;
   caret-color: #fff;
 }
 
@@ -19,7 +20,7 @@ body {
 .auth-dark-input:-webkit-autofill:focus,
 .auth-dark-input:-webkit-autofill:active {
   -webkit-text-fill-color: #fff;
-  -webkit-box-shadow: 0 0 0 1000px #080b13 inset;
+  -webkit-box-shadow: 0 0 0 1000px #101014 inset;
   caret-color: #fff;
   transition: background-color 9999s ease-out 0s;
 }
@@ -37,21 +38,247 @@ body {
 }
 
 :is(.student-app, .admin-app) :is(input:not([type]), input[type="text"], input[type="email"], input[type="password"], input[type="number"], input[type="tel"], input[type="url"], input[type="date"], input[type="time"], input[type="search"], select, textarea):focus {
-  border-color: rgba(243, 206, 122, 0.5);
+  border-color: rgba(160, 145, 255, 0.55);
   outline: none;
-  box-shadow: 0 0 0 2px rgba(243, 206, 122, 0.14);
+  box-shadow: 0 0 0 2px rgba(160, 145, 255, 0.15);
 }
 
 :is(.student-app, .admin-app) input[type="checkbox"],
 :is(.student-app, .admin-app) input[type="radio"] {
-  accent-color: #f3ce7a;
+  accent-color: #a091ff;
 }
 
 :is(.student-app, .admin-app) section.rounded-2xl[class*="bg-surface"] {
-  border-color: rgba(255, 255, 255, 0.09);
-  border-radius: 1.5rem;
-  background-color: #080808;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.02);
+  border-color: rgba(255, 255, 255, 0.16);
+  border-radius: 1.125rem;
+  background-color: #09090f;
+  box-shadow: none;
+}
+
+.student-app,
+.admin-app {
+  background-color: #000;
+  background-image:
+    radial-gradient(circle at 5% 17%, rgba(255,255,255,.42) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 13% 72%, rgba(255,255,255,.25) 0 .8px, transparent 1.4px),
+    radial-gradient(circle at 26% 35%, rgba(255,255,255,.22) 0 .8px, transparent 1.4px),
+    radial-gradient(circle at 38% 91%, rgba(255,255,255,.3) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 51% 12%, rgba(255,255,255,.28) 0 .8px, transparent 1.4px),
+    radial-gradient(circle at 63% 56%, rgba(255,255,255,.3) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 77% 24%, rgba(255,255,255,.23) 0 .8px, transparent 1.4px),
+    radial-gradient(circle at 91% 79%, rgba(255,255,255,.32) 0 1px, transparent 1.5px);
+  background-attachment: fixed;
+  background-size: 100vw 100vh;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.student-app :is(button, a, input, select, textarea),
+.admin-app :is(button, a, input, select, textarea) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.home-hero {
+  border-color: rgba(189, 172, 255, 0.17);
+  background:
+    radial-gradient(ellipse at 76% 18%, rgba(105, 79, 190, 0.18), transparent 39%),
+    linear-gradient(125deg, rgba(12, 11, 18, 0.88), rgba(4, 4, 8, 0.74) 57%, rgba(12, 10, 19, 0.78));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035), 0 28px 88px -66px rgba(128, 104, 220, 0.5);
+  backdrop-filter: blur(8px);
+}
+
+.home-orbit-stage {
+  min-height: 120px;
+}
+
+.home-orbit-art {
+  width: min(100%, 170px);
+  height: auto;
+  overflow: visible;
+}
+
+.home-orbit-dots {
+  fill: none;
+  stroke: rgba(202, 187, 255, 0.55);
+  stroke-width: 1.5;
+  stroke-dasharray: 1 9;
+  stroke-linecap: round;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: home-orbit-spin 64s linear infinite;
+}
+
+.home-orbit-ring {
+  fill: none;
+  stroke: url(#home-orbit-line);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.home-orbit-ring--back {
+  opacity: 0.4;
+  stroke-dasharray: 2 3;
+}
+
+.home-orbit-ring--front {
+  opacity: 0.88;
+  stroke-dasharray: 115 2 34 3;
+  animation: home-ring-drift 38s linear infinite;
+}
+
+.home-orbit-ring--tilt.home-orbit-ring--front {
+  animation-direction: reverse;
+  animation-duration: 48s;
+}
+
+.home-orbit-planet {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: home-planet-float 7s ease-in-out infinite;
+}
+
+.home-planet-bands path {
+  fill: none;
+  stroke: rgba(234, 226, 255, 0.28);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.home-satellite-orbit {
+  transform-box: view-box;
+  transform-origin: center;
+  animation: home-satellite-cycle 25s linear infinite;
+}
+
+.home-satellite {
+  filter: drop-shadow(0 0 7px rgba(185, 166, 255, 0.8));
+}
+
+.home-orbit-star {
+  fill: #e5ddff;
+  filter: drop-shadow(0 0 5px rgba(196, 178, 255, 0.9));
+  animation: home-star-twinkle 3.2s ease-in-out infinite;
+}
+
+.home-orbit-star--two {
+  animation-delay: -1.1s;
+}
+
+.home-orbit-star--three {
+  animation-delay: -2.2s;
+}
+
+.home-orbit-star--four {
+  animation-delay: -0.6s;
+}
+
+.home-subject-card {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: linear-gradient(145deg, rgba(15, 14, 21, 0.94), rgba(7, 7, 10, 0.9));
+}
+
+.home-subject-card:hover {
+  border-color: rgba(170, 151, 255, 0.34);
+  background: linear-gradient(145deg, rgba(24, 20, 38, 0.96), rgba(9, 8, 14, 0.94));
+}
+
+.home-dashboard-panel {
+  border: 1px solid rgba(255, 255, 255, 0.095);
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(104, 82, 182, 0.09), transparent 42%),
+    linear-gradient(145deg, rgba(13, 12, 19, 0.94), rgba(6, 6, 9, 0.92));
+  box-shadow: 0 24px 72px -60px rgba(127, 104, 217, 0.34);
+}
+
+.study-stat-card {
+  border: 1px solid rgba(176, 158, 255, 0.15);
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(132, 102, 224, 0.13), transparent 43%),
+    linear-gradient(145deg, rgba(15, 13, 22, 0.96), rgba(6, 6, 10, 0.96));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.025), 0 22px 58px -48px rgba(133, 105, 227, 0.42);
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.study-stat-card:hover {
+  border-color: rgba(183, 164, 255, 0.25);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035), 0 24px 64px -48px rgba(133, 105, 227, 0.5);
+}
+
+.home-tool-card {
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.home-tool-card:hover {
+  background: rgba(160, 145, 255, 0.065);
+}
+
+.home-today-card {
+  border: 1px solid rgba(176, 158, 255, 0.24);
+  background:
+    radial-gradient(ellipse at 100% 20%, rgba(122, 93, 219, 0.18), transparent 45%),
+    linear-gradient(120deg, rgba(20, 17, 32, 0.93), rgba(8, 8, 13, 0.94));
+  box-shadow: 0 18px 54px -44px rgba(139, 112, 235, 0.45);
+}
+
+.home-today-card:hover {
+  border-color: rgba(190, 174, 255, 0.4);
+}
+
+.home-countdown-badge {
+  border: 1px solid rgba(175, 157, 255, 0.17);
+  background: linear-gradient(135deg, rgba(124, 98, 218, 0.13), rgba(255, 255, 255, 0.025));
+}
+
+@media (min-width: 768px) {
+  .home-orbit-stage {
+    min-height: 0;
+  }
+
+  .home-orbit-art {
+    width: min(100%, 320px);
+  }
+}
+
+@keyframes home-orbit-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes home-ring-drift {
+  to {
+    stroke-dashoffset: -320px;
+  }
+}
+
+@keyframes home-satellite-cycle {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes home-planet-float {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+
+  50% {
+    transform: translateY(-3px) scale(1.015);
+  }
+}
+
+@keyframes home-star-twinkle {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.8);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
 }
 
 @keyframes landing-headline-reveal {
@@ -73,11 +300,331 @@ body {
   animation: landing-headline-reveal 520ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
 }
 
+.space-backdrop {
+  isolation: isolate;
+}
+
+.space-starfield {
+  opacity: 0.82;
+  background-image:
+    radial-gradient(1px 1px at 17px 31px, rgba(255, 255, 255, 0.9) 55%, transparent 100%),
+    radial-gradient(1px 1px at 91px 113px, rgba(185, 169, 255, 0.9) 55%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 207px 72px, rgba(255, 255, 255, 0.85) 55%, transparent 100%),
+    radial-gradient(1px 1px at 326px 188px, rgba(255, 255, 255, 0.75) 55%, transparent 100%),
+    radial-gradient(1px 1px at 372px 27px, rgba(171, 150, 255, 0.8) 55%, transparent 100%),
+    radial-gradient(1px 1px at 249px 273px, rgba(255, 255, 255, 0.7) 55%, transparent 100%);
+  background-size: 560px 420px;
+  animation: space-star-drift 84s linear infinite;
+}
+
+.space-nebula--violet {
+  background:
+    radial-gradient(ellipse at 81% 22%, rgba(99, 75, 179, 0.18), transparent 35%),
+    radial-gradient(ellipse at 7% 78%, rgba(51, 42, 106, 0.12), transparent 32%),
+    linear-gradient(180deg, rgba(1, 1, 5, 0.08), rgba(0, 0, 0, 0.38));
+}
+
+.space-planet-stage {
+  position: absolute;
+  top: 2vh;
+  right: clamp(-210px, 1.5vw, 38px);
+  width: clamp(340px, 43vw, 620px);
+  aspect-ratio: 1;
+  opacity: 0.82;
+  animation: space-planet-float 15s ease-in-out infinite;
+}
+
+.space-planet {
+  position: absolute;
+  overflow: hidden;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse at 29% 23%, rgba(238, 228, 255, 0.88) 0, rgba(187, 163, 255, 0.6) 2.5%, rgba(126, 103, 202, 0.25) 11%, transparent 25%),
+    radial-gradient(circle at 33% 29%, #8875d5 0, #5d499c 30%, #34265d 60%, #0a0812 84%);
+  box-shadow:
+    inset -48px -38px 82px rgba(0, 0, 0, 0.96),
+    inset 16px 10px 38px rgba(210, 192, 255, 0.25),
+    0 0 64px rgba(127, 99, 222, 0.24),
+    0 0 160px rgba(100, 75, 185, 0.14);
+}
+
+.space-planet--main {
+  inset: 13%;
+}
+
+.space-planet--main::before,
+.space-planet--main::after,
+.space-planet__surface {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: inherit;
+  content: "";
+}
+
+.space-planet--main::before {
+  background:
+    radial-gradient(ellipse at 38% 20%, rgba(220, 208, 255, 0.28), transparent 26%),
+    repeating-linear-gradient(168deg, transparent 0 19px, rgba(197, 179, 255, 0.11) 21px 23px, transparent 27px 42px);
+  mix-blend-mode: screen;
+  opacity: 0.62;
+}
+
+.space-planet--main::after {
+  background: linear-gradient(112deg, transparent 26%, rgba(0, 0, 0, 0.06) 43%, rgba(0, 0, 0, 0.7) 88%);
+}
+
+.space-planet__surface {
+  inset: 4%;
+  border: 1px solid rgba(226, 215, 255, 0.13);
+  background:
+    radial-gradient(ellipse at 30% 38%, transparent 0 8%, rgba(227, 214, 255, 0.08) 8.5% 9.4%, transparent 10%),
+    radial-gradient(ellipse at 57% 62%, transparent 0 5%, rgba(227, 214, 255, 0.07) 5.5% 6.3%, transparent 7%);
+  opacity: 0.65;
+}
+
+.space-orbit {
+  position: absolute;
+  left: -6%;
+  top: 32%;
+  width: 112%;
+  height: 38%;
+  border-radius: 50%;
+  transform: rotate(-18deg) rotateX(69deg);
+}
+
+.space-orbit--outer {
+  border: 2px solid rgba(184, 164, 255, 0.38);
+  box-shadow: 0 0 16px rgba(148, 122, 235, 0.2), inset 0 0 12px rgba(148, 122, 235, 0.1);
+  animation: space-orbit-spin 58s linear infinite;
+}
+
+.space-orbit--dotted {
+  left: 4%;
+  top: 4%;
+  width: 92%;
+  height: 92%;
+  border: 1px dashed rgba(207, 196, 255, 0.48);
+  animation: space-orbit-spin 90s linear infinite reverse;
+}
+
+.space-orbit--inner {
+  left: -13%;
+  top: 37%;
+  width: 126%;
+  height: 29%;
+  border: 1px solid rgba(211, 199, 255, 0.17);
+  transform: rotate(-18deg) rotateX(71deg);
+  animation: space-orbit-spin 44s linear infinite reverse;
+}
+
+.space-orbit--cross {
+  left: -2%;
+  top: 33%;
+  width: 104%;
+  height: 35%;
+  border: 1px solid rgba(194, 177, 255, 0.31);
+  transform: rotate(28deg) rotateX(70deg);
+  animation: space-orbit-spin 72s linear infinite;
+}
+
+.space-satellite-track {
+  position: absolute;
+  inset: 0;
+  animation: space-satellite-orbit 28s linear infinite;
+}
+
+.space-satellite {
+  position: absolute;
+  top: 9%;
+  right: 17%;
+  width: 13px;
+  height: 13px;
+  border: 1px solid rgba(231, 224, 255, 0.95);
+  border-radius: 2px;
+  background: #b8a7ff;
+  box-shadow: 0 0 12px rgba(186, 166, 255, 0.85);
+  transform: rotate(45deg);
+}
+
+.space-satellite::before,
+.space-satellite::after {
+  position: absolute;
+  top: 4px;
+  width: 14px;
+  height: 5px;
+  border: 1px solid rgba(209, 196, 255, 0.85);
+  background: rgba(117, 94, 191, 0.75);
+  content: "";
+}
+
+.space-satellite::before {
+  right: 100%;
+}
+
+.space-satellite::after {
+  left: 100%;
+}
+
+.space-planet-system--secondary {
+  position: absolute;
+  top: 68vh;
+  left: clamp(-54px, 5vw, 76px);
+  width: clamp(145px, 18vw, 230px);
+  aspect-ratio: 1;
+  opacity: 0.66;
+  animation: space-secondary-float 21s ease-in-out infinite;
+}
+
+.space-orbit--secondary {
+  inset: 23% 0;
+  width: 100%;
+  height: 54%;
+  border: 1px solid rgba(190, 174, 255, 0.37);
+  transform: rotate(25deg) rotateX(67deg);
+  animation: space-orbit-spin 52s linear infinite reverse;
+}
+
+.space-planet--distant {
+  inset: 20%;
+  opacity: 0.84;
+  background:
+    radial-gradient(circle at 31% 28%, rgba(201, 187, 255, 0.65), transparent 12%),
+    radial-gradient(circle at 34% 31%, #6352a1 0, #30254f 53%, #07070c 83%);
+  box-shadow: inset -22px -18px 35px rgba(0, 0, 0, 0.95), 0 0 42px rgba(108, 85, 188, 0.18);
+}
+
+.space-moon {
+  position: absolute;
+  top: 72vh;
+  right: 14vw;
+  width: 9px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #d9d1ff;
+  box-shadow: 0 0 12px 3px rgba(188, 171, 255, 0.5), 0 0 44px rgba(144, 119, 237, 0.32);
+  animation: space-moon-pulse 5s ease-in-out infinite;
+}
+
+.landing-feature-card,
+.landing-track-card {
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(143, 123, 255, 0.1), transparent 48%),
+    linear-gradient(145deg, rgba(17, 15, 26, 0.9), rgba(7, 7, 12, 0.82));
+  box-shadow: 0 22px 65px -48px rgba(105, 83, 190, 0.32);
+  backdrop-filter: blur(14px);
+}
+
+.landing-feature-card:hover,
+.landing-track-card:hover {
+  border-color: rgba(160, 145, 255, 0.32);
+  box-shadow: 0 26px 72px -46px rgba(120, 97, 220, 0.48);
+}
+
+.landing-cta-card {
+  border: 1px solid rgba(176, 158, 255, 0.2);
+  background:
+    radial-gradient(ellipse at 87% 12%, rgba(114, 87, 207, 0.19), transparent 43%),
+    linear-gradient(135deg, rgba(17, 15, 27, 0.96), rgba(6, 6, 11, 0.93));
+  box-shadow: 0 30px 90px -60px rgba(120, 97, 220, 0.4);
+}
+
+@keyframes space-star-drift {
+  to {
+    background-position: 420px 320px;
+  }
+}
+
+@keyframes space-planet-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-3deg);
+  }
+
+  50% {
+    transform: translate3d(0, -10px, 0) rotate(0deg);
+  }
+}
+
+@keyframes space-secondary-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+
+  50% {
+    transform: translate3d(0, -8px, 0);
+  }
+}
+
+@keyframes space-orbit-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes space-satellite-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes space-moon-pulse {
+  0%,
+  100% {
+    opacity: 0.62;
+    transform: scale(0.88);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+@media (max-width: 639px) {
+  .space-planet-stage {
+    top: 8vh;
+    right: -205px;
+    width: 400px;
+    opacity: 0.58;
+  }
+
+  .space-planet--distant {
+    opacity: 0.86;
+  }
+
+  .space-planet-system--secondary {
+    top: 73vh;
+    left: -52px;
+    width: 180px;
+    opacity: 0.48;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .landing-headline-word {
     opacity: 1;
     animation: none;
     filter: none;
     transform: none;
+  }
+
+  .space-starfield,
+  .space-planet-stage,
+  .space-planet-system--secondary,
+  .space-orbit,
+  .space-satellite-track,
+  .space-moon {
+    animation: none;
+  }
+
+  .home-orbit-dots,
+  .home-orbit-ring--front,
+  .home-orbit-planet,
+  .home-satellite-orbit,
+  .home-orbit-star {
+    animation: none;
   }
 }

@@ -1,11 +1,14 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
+import type { Subject } from "@bac/shared";
 import { studentScopedStorage } from "../../lib/studentScopedStorage";
 
 export interface RecentPdf {
   fileId: string;
   filiere: string;
   name: string;
+  /** Absente pour les entrées enregistrées avant son ajout — le temps de cette réouverture ne compte alors que dans le total plateforme, pas dans le détail par matière. */
+  subject?: Subject;
   openedAt: string;
 }
 

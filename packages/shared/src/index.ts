@@ -39,15 +39,19 @@ export {
 export {
   announcementCreateSchema,
   announcementUpdateSchema,
+  announcementCommentCreateSchema,
   pdfLibraryItemCreateSchema,
   pdfLibraryItemUpdateSchema,
   adminPaginationQuerySchema,
   type AnnouncementCreateInput,
   type AnnouncementUpdateInput,
+  type AnnouncementCommentCreateInput,
   type PdfLibraryItemCreateInput,
   type PdfLibraryItemUpdateInput,
   type AdminPaginationQuery,
 } from "./schemas/news.schema";
+
+export { contactMessageSchema, type ContactMessageInput } from "./schemas/contact.schema";
 
 export {
   studentLoginSchema,

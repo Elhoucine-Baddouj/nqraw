@@ -11,17 +11,13 @@ import {
   MessageCircle,
   Plus,
   Sparkles,
+  Trash2,
   X,
 } from "lucide-react";
 import type { AssistantQcmQuestion } from "@bac/shared";
 import { Markdown } from "./Markdown";
 import { describeAssistantError, useAskAssistant, useGenerateQcm } from "./useAssistant";
-
-interface ChatTurn {
-  id: string;
-  question: string;
-  answer: string;
-}
+import { useAssistantHistoryStore, type ChatConversation, type ChatTurn } from "./assistantHistoryStore";
 
 const QUESTION_COUNT_OPTIONS = [3, 5, 8, 10];
 
@@ -54,9 +50,13 @@ export function AssistantPage() {
 
   const [question, setQuestion] = useState("");
   const [turns, setTurns] = useState<ChatTurn[]>([]);
+  const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
   const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
   const ask = useAskAssistant();
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const conversations = useAssistantHistoryStore((state) => state.conversations);
+  const upsertConversation = useAssistantHistoryStore((state) => state.upsertConversation);
+  const removeConversation = useAssistantHistoryStore((state) => state.removeConversation);
 
   const [sourceText, setSourceText] = useState("");
   const [questionCount, setQuestionCount] = useState(5);
@@ -74,7 +74,17 @@ export function AssistantPage() {
     setPendingQuestion(trimmed);
     ask.mutate(trimmed, {
       onSuccess: (res) => {
-        setTurns((prev) => [...prev, { id: crypto.randomUUID(), question: trimmed, answer: res.answer }]);
+        const newTurn: ChatTurn = { id: crypto.randomUUID(), question: trimmed, answer: res.answer };
+        const updatedTurns = [...turns, newTurn];
+        const conversationId = activeConversationId ?? crypto.randomUUID();
+        if (!activeConversationId) setActiveConversationId(conversationId);
+        setTurns(updatedTurns);
+        upsertConversation({
+          id: conversationId,
+          title: updatedTurns[0]!.question,
+          turns: updatedTurns,
+          updatedAt: new Date().toISOString(),
+        });
         setRemainingToday(res.remainingToday);
         setQuestion("");
         setPendingQuestion(null);
@@ -85,10 +95,25 @@ export function AssistantPage() {
 
   const startNewConversation = () => {
     setTurns([]);
+    setActiveConversationId(null);
     setPendingQuestion(null);
     setQuestion("");
     ask.reset();
     setTab("ask");
+  };
+
+  const loadConversation = (conversation: ChatConversation) => {
+    setTurns(conversation.turns);
+    setActiveConversationId(conversation.id);
+    setPendingQuestion(null);
+    setQuestion("");
+    ask.reset();
+    setTab("ask");
+  };
+
+  const handleDeleteConversation = (id: string) => {
+    removeConversation(id);
+    if (activeConversationId === id) startNewConversation();
   };
 
   const handleGenerateQuiz = () => {
@@ -107,7 +132,7 @@ export function AssistantPage() {
   };
 
   return (
-    <section style={{ minHeight: "max(540px, calc(100svh - 10rem))" }} className="relative isolate flex flex-col overflow-hidden rounded-[26px] border border-white/[0.09] bg-[#0b0b10] text-white shadow-[0_30px_100px_-50px_rgba(0,0,0,0.95)] sm:rounded-[30px]">
+    <section className="relative isolate flex h-full min-h-[540px] flex-1 flex-col overflow-hidden rounded-[26px] border border-white/[0.09] bg-[#0b0b10] text-white shadow-[0_30px_100px_-50px_rgba(0,0,0,0.95)] sm:rounded-[30px]">
       <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
         <div className="absolute -right-40 -top-48 h-[440px] w-[440px] rounded-full bg-violet-600/[0.12] blur-[100px]" />
         <div className="absolute -bottom-64 left-[28%] h-[420px] w-[520px] rounded-full bg-blue-600/[0.08] blur-[110px]" />
@@ -168,16 +193,40 @@ export function AssistantPage() {
             </button>
           </div>
 
-          <p className="mb-2 mt-8 px-2 text-[9px] font-semibold uppercase tracking-[0.19em] text-white/30">This session</p>
-          <div className="flex items-start gap-2.5 rounded-xl border border-white/[0.06] bg-white/[0.025] px-3 py-3">
-            <Clock3 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-violet-300/75" aria-hidden="true" />
-            <div className="min-w-0">
-              <p className="truncate text-[11px] font-medium text-white/70">{turns[0]?.question ?? "New study session"}</p>
-              <p className="mt-1 text-[10px] text-white/35">{turns.length ? `${turns.length} ${turns.length === 1 ? "question" : "questions"}` : "Not saved"}</p>
-            </div>
+          <p className="mb-2 mt-8 px-2 text-[9px] font-semibold uppercase tracking-[0.19em] text-white/30">History</p>
+          <div className="min-h-0 flex-1 space-y-1 overflow-y-auto pr-0.5">
+            {conversations.length === 0 ? (
+              <p className="px-2 text-[11px] leading-5 text-white/35">Your past conversations will appear here.</p>
+            ) : (
+              conversations.map((conversation) => (
+                <div
+                  key={conversation.id}
+                  className={`group flex items-center gap-1 rounded-xl transition ${
+                    activeConversationId === conversation.id ? "bg-white/[0.075]" : "hover:bg-white/[0.04]"
+                  }`}
+                >
+                  <button onClick={() => loadConversation(conversation)} className="flex min-w-0 flex-1 items-start gap-2.5 px-2.5 py-2.5 text-left">
+                    <Clock3 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-violet-300/75" aria-hidden="true" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[11px] font-medium text-white/70">{conversation.title}</span>
+                      <span className="mt-0.5 block text-[10px] text-white/35">
+                        {conversation.turns.length} {conversation.turns.length === 1 ? "question" : "questions"}
+                      </span>
+                    </span>
+                  </button>
+                  <button
+                    onClick={() => handleDeleteConversation(conversation.id)}
+                    aria-label={`Delete conversation: ${conversation.title}`}
+                    className="mr-1 shrink-0 rounded-lg p-1.5 text-white/0 transition hover:!text-red-300 group-hover:text-white/30"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              ))
+            )}
           </div>
 
-          <div className="mt-auto rounded-2xl border border-violet-300/[0.12] bg-gradient-to-br from-violet-400/[0.09] to-blue-500/[0.04] p-3.5">
+          <div className="mt-4 rounded-2xl border border-violet-300/[0.12] bg-gradient-to-br from-violet-400/[0.09] to-blue-500/[0.04] p-3.5">
             <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-violet-300/[0.12] text-violet-200">
               <Sparkles className="h-4 w-4" aria-hidden="true" />
             </div>

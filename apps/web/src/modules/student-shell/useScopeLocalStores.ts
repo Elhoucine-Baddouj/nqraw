@@ -5,6 +5,8 @@ import { useNotesStore } from "../notes/notesStore";
 import { useCanvasStore } from "../canvas/canvasStore";
 import { useFocusStore } from "../focus/focusStore";
 import { usePdfProgressStore } from "../program/pdfProgressStore";
+import { dedupeAssistantHistory, useAssistantHistoryStore } from "../assistant/assistantHistoryStore";
+import { useStudyTimeStore } from "../stats/studyTimeStore";
 
 /**
  * Doit tourner une fois l'élève connu (voir StudentShell) : fixe l'identifiant élève courant
@@ -24,5 +26,7 @@ export function useScopeLocalStoresToStudent(studentId: string | undefined): voi
     void useCanvasStore.persist.rehydrate();
     void useFocusStore.persist.rehydrate();
     void usePdfProgressStore.persist.rehydrate();
+    void useAssistantHistoryStore.persist.rehydrate().then(dedupeAssistantHistory);
+    void useStudyTimeStore.persist.rehydrate();
   }, [studentId]);
 }

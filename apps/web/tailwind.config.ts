@@ -15,13 +15,17 @@ export default {
       colors: {
         background: "#000000",
         surface: {
-          DEFAULT: "#080808",
-          raised: "#111111",
+          DEFAULT: "#09090f",
+          raised: "#191923",
         },
         accent: {
-          lavender: "#f3ce7a",
-          "lavender-strong": "#f3ce7a",
-          gold: "#f3ce7a",
+          lavender: "#a091ff",
+          "lavender-strong": "#8f7bff",
+          gold: "#a091ff",
+          purple: "#a091ff",
+          cyan: "#20d5e8",
+          green: "#38d9a9",
+          rose: "#ff6b91",
         },
       },
       fontFamily: {

@@ -2,10 +2,16 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointer
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { ChevronLeft, ChevronRight, Minus, Plus, Star, Timer, X } from "lucide-react";
 import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from "pdfjs-dist";
+import { SUBJECTS, type Subject } from "@bac/shared";
 import { getPdfJs } from "./pdfjsSetup";
 import { programFileUrl } from "./api";
 import { usePdfProgressStore } from "./pdfProgressStore";
 import { useFocusStore } from "../focus/focusStore";
+import { useSubjectTimeTracker } from "../stats/useStudyTimeTracking";
+
+function isSubject(value: string | null): value is Subject {
+  return Boolean(value && (SUBJECTS as readonly string[]).includes(value));
+}
 
 const MIN_ZOOM = 0.5;
 const MAX_ZOOM = 3.5;
@@ -44,6 +50,8 @@ export function PdfViewerPage() {
   const navigate = useNavigate();
   const filiere = searchParams.get("filiere") ?? "";
   const name = searchParams.get("name") ?? "Document";
+  const subject = isSubject(searchParams.get("subject")) ? (searchParams.get("subject") as Subject) : null;
+  useSubjectTimeTracker(subject);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const pagesRef = useRef<HTMLDivElement>(null);
@@ -91,7 +99,7 @@ export function PdfViewerPage() {
     pageMetaRef.current.clear();
     pagePromisesRef.current.clear();
     renderedZoomRef.current.clear();
-    recordOpened({ fileId, filiere, name });
+    recordOpened({ fileId, filiere, name, subject: subject ?? undefined });
 
     (async () => {
       try {

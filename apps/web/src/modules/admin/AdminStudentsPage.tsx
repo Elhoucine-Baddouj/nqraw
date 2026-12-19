@@ -65,7 +65,7 @@ export function AdminStudentsPage() {
   const [changingPasswordFor, setChangingPasswordFor] = useState<AdminStudent | null>(null);
 
   return (
-    <div className="admin-app min-h-screen bg-black px-4 py-6 text-white sm:px-6 sm:py-8">
+    <div className="admin-app min-h-screen bg-black px-4 py-5 text-white sm:px-6 sm:py-7 lg:pl-[272px]">
       <div className="mx-auto max-w-[1440px] space-y-7 sm:space-y-8">
         <AdminPageHeader title="Student accounts" description="Create, find, and manage student access to the NQraw workspace." />
         <div className="hidden">

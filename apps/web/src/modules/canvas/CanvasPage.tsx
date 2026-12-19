@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import { Download, Palette, Trash2 } from "lucide-react";
 import { useCanvasStore } from "./canvasStore";
 import { StudentPageHeader } from "../student-shell/StudentPageHeader";
-import { StudentPanel } from "../student-shell/StudentPanel";
 
 const CANVAS_BACKGROUND = "#ffffff";
 
@@ -75,15 +74,15 @@ export function CanvasPage() {
   };
 
   return (
-    <div className="space-y-8">
-      <StudentPageHeader eyebrow="Think visually" title="Canvas" description="Sketch an idea, map a concept, or work through a problem by drawing it out." />
-      <StudentPanel eyebrow="Your idea board" title="Drawing workspace" icon={Palette} description="Use a clear canvas to sketch concepts, formulas, and connections.">
-        <div className="mb-4 flex flex-wrap items-center gap-6">
+    <div className="space-y-3.5">
+      <StudentPageHeader eyebrow="Think visually" title="Canvas" action={<button onClick={clear} className="text-[10px] font-semibold text-white/80 hover:text-violet-300">Clear</button>} />
+      <section className="rounded-[18px] border border-white/[0.16] bg-[#090909] p-3.5 sm:p-4" aria-label="Drawing canvas and tools">
+        <div className="mb-3 flex flex-wrap items-center gap-3 sm:gap-4">
           <div className="flex items-center gap-2">
-            <span className="text-xs text-white/50">Ink</span>
+            <span className="text-[9px] font-semibold text-white/60">Ink</span>
             <button
               onClick={() => colorInputRef.current?.click()}
-              className="h-8 w-8 rounded-md border border-white/10 shadow-inner"
+              className="h-8 w-8 rounded-lg border border-white/[0.14] shadow-inner"
               style={{ backgroundColor: color }}
               aria-label="Choose ink color"
             />
@@ -96,7 +95,7 @@ export function CanvasPage() {
             />
           </div>
 
-          <label className="flex items-center gap-2 text-xs text-white/50">
+          <label className="flex items-center gap-2 text-[9px] font-semibold text-white/60">
             Brush
             <input
               type="range"
@@ -108,15 +107,15 @@ export function CanvasPage() {
           </label>
 
           <div className="ml-auto flex flex-wrap gap-2">
-            <button onClick={clear} className="rounded-lg bg-surface-raised px-3 py-2 text-sm text-white hover:bg-surface-raised/80">
+            <button onClick={clear} className="rounded-xl border border-white/[0.14] bg-[#202020] px-3.5 py-2.5 text-[10px] font-semibold text-white hover:bg-[#292929]">
               Clear canvas
             </button>
-            <button onClick={save} className="rounded-lg bg-surface-raised px-3 py-2 text-sm text-white hover:bg-surface-raised/80">
+            <button onClick={save} className="rounded-xl border border-white/[0.14] bg-[#202020] px-3.5 py-2.5 text-[10px] font-semibold text-white hover:bg-[#292929]">
               Save canvas
             </button>
             <button
               onClick={() => canvasRef.current && download(canvasRef.current.toDataURL("image/png"))}
-              className="flex items-center gap-1 rounded-lg bg-accent-lavender-strong px-3 py-2 text-sm font-medium text-background"
+              className="flex items-center gap-1 rounded-xl bg-accent-lavender-strong px-3.5 py-2.5 text-[10px] font-semibold text-black shadow-[0_8px_23px_-12px_rgba(143,123,255,.8)]"
             >
               <Download className="h-4 w-4" />
               Download PNG
@@ -128,26 +127,29 @@ export function CanvasPage() {
           ref={canvasRef}
           width={1200}
           height={520}
-          className="w-full cursor-crosshair rounded-xl touch-none"
+          className="h-[min(52vw,410px)] min-h-[230px] w-full cursor-crosshair rounded-xl touch-none sm:min-h-[320px]"
           style={{ backgroundColor: CANVAS_BACKGROUND }}
           onPointerDown={startDraw}
           onPointerMove={draw}
           onPointerUp={stopDraw}
           onPointerLeave={stopDraw}
         />
-      </StudentPanel>
+      </section>
 
-      <StudentPanel eyebrow="Your gallery" title="Saved canvases" icon={Palette}>
+      <section aria-labelledby="saved-canvases-heading">
+        <p className="text-[8px] font-bold uppercase tracking-[0.2em] text-white/75">Saved canvases</p>
+        <h2 id="saved-canvases-heading" className="mt-1 text-lg font-semibold text-white">Canvas list</h2>
+        <div className="mt-2.5 rounded-[18px] border border-white/[0.16] bg-[#090909] p-3.5 sm:p-4">
         {snapshots.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 rounded-2xl border border-white/5 bg-surface px-6 py-10 text-center">
-            <Palette className="h-6 w-6 text-white/30" />
-            <p className="text-sm font-medium text-white">No saved canvases yet</p>
-            <p className="text-xs text-white/40">Save your drawing and it will appear here with the date and time.</p>
+          <div className="flex min-h-[90px] flex-col items-center justify-center text-center">
+            <Palette className="h-5 w-5 text-white/80" />
+            <p className="mt-2 text-xs font-semibold text-white">No saved canvases yet</p>
+            <p className="mt-1 text-[10px] text-white/50">Save your drawing and it will appear here with the date and time.</p>
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {snapshots.map((snap) => (
-              <div key={snap.id} className="overflow-hidden rounded-xl border border-white/5 bg-surface">
+              <div key={snap.id} className="overflow-hidden rounded-xl border border-white/[0.1] bg-[#101010]">
                 <img src={snap.dataUrl} alt="" className="aspect-video w-full object-cover" />
                 <div className="flex items-center justify-between px-2 py-1.5">
                   <span className="text-[11px] text-white/40">{new Date(snap.savedAt).toLocaleString()}</span>
@@ -164,7 +166,8 @@ export function CanvasPage() {
             ))}
           </div>
         )}
-      </StudentPanel>
+        </div>
+      </section>
     </div>
   );
 }

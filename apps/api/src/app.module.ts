@@ -12,6 +12,7 @@ import { StudentsModule } from "./modules/students/students.module";
 import { StudentSpaceModule } from "./modules/student-space/student-space.module";
 import { NewsModule } from "./modules/news/news.module";
 import { AssistantModule } from "./modules/assistant/assistant.module";
+import { ContactModule } from "./modules/contact/contact.module";
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { AssistantModule } from "./modules/assistant/assistant.module";
     StudentSpaceModule,
     NewsModule,
     AssistantModule,
+    ContactModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
