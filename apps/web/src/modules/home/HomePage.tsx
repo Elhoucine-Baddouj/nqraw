@@ -2,47 +2,23 @@ import { useMemo } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
-  Atom,
-  Brain,
-  Calculator,
   CalendarDays,
   Clock3,
-  Dna,
   FileText,
-  Languages,
   ListChecks,
   Palette,
   Plus,
   Settings,
   StickyNote,
   Timer,
-  type LucideIcon,
 } from "lucide-react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
-import { SUBJECTS } from "@bac/shared";
 import { useStudentMe } from "../auth/useAuth";
 import { usePlannerStore } from "../planner/plannerStore";
 import { usePdfProgressStore } from "../program/pdfProgressStore";
-import { SearchBar } from "../student-shell/SearchBar";
 import { StudyStatsSection } from "../stats/StudyStatsSection";
 import { useCountdown } from "./useCountdown";
-
-const SUBJECT_ICONS: Record<(typeof SUBJECTS)[number], LucideIcon> = {
-  math: Calculator,
-  physics: Atom,
-  svt: Dna,
-  english: Languages,
-  philosophy: Brain,
-};
-
-const SUBJECT_STYLES: Record<(typeof SUBJECTS)[number], string> = {
-  math: "bg-cyan-400/10 text-cyan-400",
-  physics: "bg-emerald-400/10 text-emerald-400",
-  svt: "bg-amber-400/10 text-amber-400",
-  english: "bg-violet-400/10 text-violet-300",
-  philosophy: "bg-blue-400/10 text-blue-400",
-};
 
 const QUICK_TOOLS = [
   { key: "focus", to: "/focus", icon: Timer, color: "text-amber-400", tile: "bg-amber-400/10" },
@@ -184,35 +160,6 @@ export function HomePage() {
       </section>
 
       <StudyStatsSection />
-
-      <section aria-label={t("home.yourSubjects")} className="space-y-4">
-        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-          <div>
-            <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-violet-300/75">{t("home.quickAccess")}</p>
-            <h2 className="mt-1 text-lg font-semibold tracking-tight text-white">{t("home.yourSubjects")}</h2>
-          </div>
-          <SearchBar className="w-full sm:max-w-[390px]" />
-        </div>
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
-        {SUBJECTS.map((subject, index) => {
-          const Icon = SUBJECT_ICONS[subject];
-          return (
-            <button
-              key={subject}
-              onClick={() => navigate(`/program?subject=${subject}`)}
-              className="home-subject-card group min-h-[92px] rounded-2xl p-3 text-left transition duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300/70 sm:min-h-[84px] sm:p-3.5"
-            >
-              <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${SUBJECT_STYLES[subject]}`}>
-                <Icon className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <span className="mt-2 block text-xs font-semibold text-white">{t(`subjects.${subject}`)}</span>
-              <span className="mt-0.5 block text-[9px] text-white/55">{t("home.openSubject")}</span>
-              <span className="sr-only">{t("home.subjectOf", { index: index + 1, total: SUBJECTS.length })}</span>
-            </button>
-          );
-        })}
-        </div>
-      </section>
 
       <section className="grid gap-4 xl:grid-cols-[1.15fr_0.85fr]" aria-label={t("home.quickAccess")}>
       <section className="home-dashboard-panel rounded-[22px] p-4 sm:p-5" aria-labelledby="tools-heading">
