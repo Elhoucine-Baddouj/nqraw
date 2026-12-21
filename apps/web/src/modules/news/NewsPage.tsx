@@ -202,16 +202,6 @@ function AnnouncementCard({ announcement }: { announcement: AnnouncementWithEnga
 
   return (
     <article className="overflow-hidden rounded-2xl border border-violet-300/15 bg-[#0a0a0d] shadow-[0_24px_70px_-45px_rgba(167,139,250,0.4)]">
-      {announcement.imageStorageKey && (
-        <div className="border-b border-white/[0.06] bg-black/40">
-          <img
-            src={announcementImageUrl(announcement.id)}
-            alt={announcement.title}
-            loading="lazy"
-            className="max-h-[420px] w-full object-cover"
-          />
-        </div>
-      )}
       <div className="p-5 sm:p-7">
         <div className="flex flex-wrap items-center gap-2 text-[10px] text-white/40">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-300/20 bg-violet-300/[0.1] px-2 py-1 font-semibold uppercase tracking-wide text-violet-200">
@@ -228,6 +218,16 @@ function AnnouncementCard({ announcement }: { announcement: AnnouncementWithEnga
         <h2 className="mt-3 text-2xl font-bold leading-tight tracking-tight text-white sm:text-3xl">{announcement.title}</h2>
         <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7 text-white/70 sm:text-base">{announcement.message}</p>
       </div>
+      {announcement.imageStorageKey && (
+        <div className="border-t border-white/[0.06] bg-black/40">
+          <img
+            src={announcementImageUrl(announcement.id)}
+            alt={announcement.title}
+            loading="lazy"
+            className="max-h-[420px] w-full object-cover"
+          />
+        </div>
+      )}
       <PostEngagement announcement={announcement} />
     </article>
   );

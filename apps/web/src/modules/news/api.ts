@@ -85,6 +85,8 @@ export const newsApi = {
   getFeed: () => apiClient.get<NewsFeed>("/news"),
   listAnnouncements: (page: number) => apiClient.get<Page<AnnouncementWithCounts>>(`/admin/announcements?page=${page}&pageSize=20`),
   listAdminAnnouncementComments: (id: string) => apiClient.get<AnnouncementComment[]>(`/admin/announcements/${id}/comments`),
+  deleteAdminAnnouncementComment: (id: string, commentId: string) =>
+    apiClient.delete<void>(`/admin/announcements/${id}/comments/${commentId}`),
   createAnnouncement,
   toggleAnnouncementLike: (id: string) => apiClient.post<{ liked: boolean; likeCount: number }>(`/news/announcements/${id}/like`),
   listAnnouncementComments: (id: string) => apiClient.get<AnnouncementComment[]>(`/news/announcements/${id}/comments`),

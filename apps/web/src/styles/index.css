@@ -229,6 +229,14 @@ body {
   background: linear-gradient(135deg, rgba(124, 98, 218, 0.13), rgba(255, 255, 255, 0.025));
 }
 
+.home-countdown-banner {
+  border: 1px solid rgba(176, 158, 255, 0.22);
+  background:
+    radial-gradient(ellipse at 0% 100%, rgba(132, 102, 224, 0.16), transparent 55%),
+    linear-gradient(135deg, rgba(20, 17, 32, 0.95), rgba(7, 6, 11, 0.95));
+  box-shadow: 0 24px 68px -52px rgba(139, 112, 235, 0.5);
+}
+
 @media (min-width: 768px) {
   .home-orbit-stage {
     min-height: 0;

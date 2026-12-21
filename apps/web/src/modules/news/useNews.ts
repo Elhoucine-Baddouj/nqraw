@@ -115,6 +115,19 @@ export function useAdminAnnouncementComments(announcementId: string, enabled: bo
   });
 }
 
+export function useDeleteAdminAnnouncementComment(announcementId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (commentId: string) => newsApi.deleteAdminAnnouncementComment(announcementId, commentId),
+    onSuccess: (_void, commentId) => {
+      queryClient.setQueryData(["news", "admin-announcement-comments", announcementId], (comments: { id: string }[] | undefined) =>
+        comments?.filter((comment) => comment.id !== commentId),
+      );
+      void queryClient.invalidateQueries({ queryKey: ["news", "admin-announcements"] });
+    },
+  });
+}
+
 export function useAdminPdfLibrary(page: number) {
   return useQuery({
     queryKey: ["news", "admin-pdf-library", page],

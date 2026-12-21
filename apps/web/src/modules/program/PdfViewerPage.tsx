@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
-import { ChevronLeft, ChevronRight, Minus, Plus, Star, Timer, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Minus, Play, Plus, Square, Star, Timer, X } from "lucide-react";
 import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from "pdfjs-dist";
 import { SUBJECTS, type Subject } from "@bac/shared";
 import { getPdfJs } from "./pdfjsSetup";
 import { programFileUrl } from "./api";
 import { usePdfProgressStore } from "./pdfProgressStore";
-import { useFocusStore } from "../focus/focusStore";
+import { playFocusAlarm, useFocusStore } from "../focus/focusStore";
 import { useSubjectTimeTracker } from "../stats/useStudyTimeTracking";
 
 function isSubject(value: string | null): value is Subject {
@@ -18,7 +18,15 @@ const MAX_ZOOM = 3.5;
 const RENDER_WINDOW = 2;
 const DOUBLE_TAP_MS = 320;
 const DOUBLE_TAP_DIST_PX = 28;
-const FOCUS_MINUTE_OPTIONS = [15, 25, 45];
+const FOCUS_MINUTE_OPTIONS = [15, 25, 45, 60];
+const DEFAULT_FOCUS_MINUTES = 25;
+
+function formatCountdown(ms: number): string {
+  const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${minutes}:${seconds.toString().padStart(2, "0")}`;
+}
 
 function clampZoom(zoom: number): number {
   return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
@@ -67,6 +75,7 @@ export function PdfViewerPage() {
   const pinchRef = useRef<{ distance: number; natural: Point; anchor: Point } | null>(null);
   const lastTapRef = useRef<{ time: number; x: number; y: number } | null>(null);
   const persistFrameRef = useRef<number | null>(null);
+  const zoomRenderTimeoutRef = useRef<number | null>(null);
 
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [numPages, setNumPages] = useState(0);
@@ -75,15 +84,37 @@ export function PdfViewerPage() {
   const [layoutReady, setLayoutReady] = useState(false);
   const [pageInput, setPageInput] = useState("1");
   const [focusPickerOpen, setFocusPickerOpen] = useState(false);
+  const [selectedFocusMinutes, setSelectedFocusMinutes] = useState(DEFAULT_FOCUS_MINUTES);
+  const [customFocusMinutes, setCustomFocusMinutes] = useState("");
+  const [focusNow, setFocusNow] = useState(() => Date.now());
+  const focusAlarmFiredForRef = useRef<number | null>(null);
   zoomRef.current = zoom;
 
   const savedViewState = usePdfProgressStore((s) => (fileId ? s.viewStateByFile[fileId] : undefined));
   const setViewState = usePdfProgressStore((s) => s.setViewState);
-  const favoriteFileIds = usePdfProgressStore((s) => s.favoriteFileIds);
+  const favorites = usePdfProgressStore((s) => s.favorites);
   const toggleFavorite = usePdfProgressStore((s) => s.toggleFavorite);
   const recordOpened = usePdfProgressStore((s) => s.recordOpened);
+  const focusEndsAt = useFocusStore((s) => s.endsAt);
   const startFocus = useFocusStore((s) => s.start);
+  const cancelFocus = useFocusStore((s) => s.cancel);
   const initialViewState = useMemo(() => savedViewState, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const focusRemainingMs = focusEndsAt ? Math.max(0, focusEndsAt - focusNow) : 0;
+  const isFocusRunning = Boolean(focusEndsAt) && focusRemainingMs > 0;
+
+  useEffect(() => {
+    if (!focusEndsAt) return;
+    const interval = window.setInterval(() => setFocusNow(Date.now()), 500);
+    return () => window.clearInterval(interval);
+  }, [focusEndsAt]);
+
+  useEffect(() => {
+    if (focusEndsAt && focusRemainingMs === 0 && focusAlarmFiredForRef.current !== focusEndsAt) {
+      focusAlarmFiredForRef.current = focusEndsAt;
+      playFocusAlarm();
+    }
+  }, [focusEndsAt, focusRemainingMs]);
 
   // --- Chargement du document -------------------------------------------------
 
@@ -310,6 +341,9 @@ export function PdfViewerPage() {
   }, [layoutReady]);
 
   // --- Relayout + re-render au changement de zoom -----------------------------
+  // Le redimensionnement CSS est immédiat (fluide, peu coûteux) ; le vrai nouveau rendu
+  // canvas (coûteux : rastérisation pdf.js) est différé jusqu'à ce que le zoom se stabilise,
+  // sinon chaque tick de molette/pincement déclenche un re-rendu complet et ça lague.
 
   useEffect(() => {
     const pages = pagesRef.current;
@@ -326,8 +360,19 @@ export function PdfViewerPage() {
         canvas.style.height = `${meta.height * zoom}px`;
       }
     });
-    const frame = window.requestAnimationFrame(() => requestRenderRef.current());
-    return () => window.cancelAnimationFrame(frame);
+    if (zoomRenderTimeoutRef.current !== null) {
+      window.clearTimeout(zoomRenderTimeoutRef.current);
+    }
+    zoomRenderTimeoutRef.current = window.setTimeout(() => {
+      zoomRenderTimeoutRef.current = null;
+      requestRenderRef.current();
+    }, 120);
+    return () => {
+      if (zoomRenderTimeoutRef.current !== null) {
+        window.clearTimeout(zoomRenderTimeoutRef.current);
+        zoomRenderTimeoutRef.current = null;
+      }
+    };
   }, [zoom, layoutReady]);
 
   // --- Scroll : page courante + sauvegarde de la position ---------------------
@@ -457,7 +502,7 @@ export function PdfViewerPage() {
     applyZoomAtAnchor(zoomRef.current + delta, { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
   };
 
-  const isFavorite = fileId ? favoriteFileIds.includes(fileId) : false;
+  const isFavorite = fileId ? favorites.some((favorite) => favorite.fileId === fileId) : false;
 
   return (
     <div className="flex h-screen flex-col bg-background">
@@ -467,32 +512,69 @@ export function PdfViewerPage() {
         </button>
         <p className="min-w-0 flex-1 truncate text-sm font-medium text-white">{name}</p>
 
-        <button onClick={() => fileId && toggleFavorite(fileId)} className="rounded-lg p-2 text-white/50 hover:bg-white/10 hover:text-accent-gold">
+        <button
+          onClick={() => fileId && toggleFavorite({ fileId, filiere, name, subject: subject ?? undefined })}
+          className="rounded-lg p-2 text-white/50 hover:bg-white/10 hover:text-accent-gold"
+        >
           <Star className={`h-4 w-4 ${isFavorite ? "fill-accent-gold text-accent-gold" : ""}`} />
         </button>
 
         <div className="relative">
-          <button
-            onClick={() => setFocusPickerOpen((o) => !o)}
-            className="rounded-lg p-2 text-white/50 hover:bg-white/10 hover:text-white"
-            title="Start a Focus session"
-          >
-            <Timer className="h-4 w-4" />
-          </button>
-          {focusPickerOpen && (
-            <div className="absolute right-0 top-full z-10 mt-1 flex gap-1 rounded-lg border border-white/10 bg-surface-raised p-1.5 shadow-xl">
-              {FOCUS_MINUTE_OPTIONS.map((minutes) => (
-                <button
-                  key={minutes}
-                  onClick={() => {
-                    startFocus(minutes);
-                    setFocusPickerOpen(false);
-                  }}
-                  className="rounded-md px-2.5 py-1.5 text-xs text-white/70 hover:bg-white/10 hover:text-white"
-                >
-                  {minutes}m
-                </button>
-              ))}
+          {isFocusRunning ? (
+            <div className="flex items-center gap-1.5 rounded-lg bg-surface-raised px-2.5 py-1.5">
+              <Timer className="h-3.5 w-3.5 text-violet-300" aria-hidden="true" />
+              <span className="text-xs font-semibold tabular-nums text-white">{formatCountdown(focusRemainingMs)}</span>
+              <button onClick={cancelFocus} aria-label="Stop focus session" className="ml-1 rounded p-1 text-white/50 hover:bg-white/10 hover:text-white">
+                <Square className="h-3 w-3 fill-current" />
+              </button>
+            </div>
+          ) : (
+            <button
+              onClick={() => setFocusPickerOpen((o) => !o)}
+              className="rounded-lg p-2 text-white/50 hover:bg-white/10 hover:text-white"
+              title="Start a Focus session"
+            >
+              <Timer className="h-4 w-4" />
+            </button>
+          )}
+          {focusPickerOpen && !isFocusRunning && (
+            <div className="absolute right-0 top-full z-10 mt-1 w-56 rounded-xl border border-white/10 bg-surface-raised p-3 shadow-xl">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-white/50">Focus duration</p>
+              <div className="mt-2 grid grid-cols-4 gap-1.5">
+                {FOCUS_MINUTE_OPTIONS.map((minutes) => (
+                  <button
+                    key={minutes}
+                    onClick={() => { setSelectedFocusMinutes(minutes); setCustomFocusMinutes(""); }}
+                    aria-pressed={selectedFocusMinutes === minutes && !customFocusMinutes}
+                    className={`rounded-md px-1.5 py-1.5 text-xs font-semibold transition ${selectedFocusMinutes === minutes && !customFocusMinutes ? "bg-violet-300/20 text-white" : "text-white/60 hover:bg-white/10 hover:text-white"}`}
+                  >
+                    {minutes}m
+                  </button>
+                ))}
+              </div>
+              <input
+                type="number"
+                min={1}
+                max={720}
+                placeholder="Custom minutes"
+                value={customFocusMinutes}
+                onChange={(e) => {
+                  const value = e.target.value.replace(/\D/g, "");
+                  setCustomFocusMinutes(value);
+                  const parsed = Number(value);
+                  if (parsed > 0) setSelectedFocusMinutes(Math.min(720, parsed));
+                }}
+                className="mt-2 w-full rounded-md bg-black/40 px-2.5 py-1.5 text-xs text-white outline-none focus:ring-2 focus:ring-violet-300/25"
+              />
+              <button
+                onClick={() => {
+                  startFocus(selectedFocusMinutes);
+                  setFocusPickerOpen(false);
+                }}
+                className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-md bg-accent-lavender-strong px-3 py-2 text-xs font-semibold text-black transition hover:brightness-110"
+              >
+                <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />Start
+              </button>
             </div>
           )}
         </div>

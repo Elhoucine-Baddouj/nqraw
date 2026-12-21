@@ -168,6 +168,16 @@ export class NewsService {
     await this.db.delete(announcementComments).where(eq(announcementComments.id, commentId));
   }
 
+  /** Modération admin : peut supprimer n'importe quel commentaire, sans contrainte de propriétaire. */
+  async deleteCommentAsAdmin(announcementId: string, commentId: string, adminId: string): Promise<void> {
+    const [comment] = await this.db.select().from(announcementComments).where(eq(announcementComments.id, commentId)).limit(1);
+    if (!comment || comment.announcementId !== announcementId) {
+      throw new NotFoundException({ error: { code: "COMMENT_NOT_FOUND", message: "Comment not found" } });
+    }
+    await this.db.delete(announcementComments).where(eq(announcementComments.id, commentId));
+    await this.recordAudit(adminId, "announcement_comment.deleted", "announcement_comment", commentId, { announcementId });
+  }
+
   private async recordAudit(actorAdminId: string, action: string, targetType: string, targetId: string, metadata: Record<string, unknown> = {}) {
     await this.db.insert(auditLog).values({ actorAdminId, action, targetType, targetId, metadata });
   }

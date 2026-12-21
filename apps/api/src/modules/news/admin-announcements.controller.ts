@@ -30,6 +30,12 @@ export class AdminAnnouncementsController {
     return this.newsService.listComments(id);
   }
 
+  @Delete(":id/comments/:commentId")
+  @HttpCode(204)
+  async removeComment(@Param("id") id: string, @Param("commentId") commentId: string, @CurrentAdminId() adminId: string) {
+    await this.newsService.deleteCommentAsAdmin(id, commentId, adminId);
+  }
+
   @Post()
   @HttpCode(201)
   @UseInterceptors(FileInterceptor("image", { storage: memoryStorage(), limits: { fileSize: FILE_LIMITS.announcementImage.maxBytes } }))

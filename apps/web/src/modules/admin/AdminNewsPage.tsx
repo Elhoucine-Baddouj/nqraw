@@ -9,6 +9,7 @@ import {
   useAdminPdfLibrary,
   useCreateAnnouncement,
   useCreatePdfLibraryItem,
+  useDeleteAdminAnnouncementComment,
   useDeleteAnnouncement,
   useDeletePdfLibraryItem,
   useUpdateAnnouncement,
@@ -168,18 +169,30 @@ function AnnouncementAdminRow({ item, onEdit }: { item: AnnouncementWithCounts; 
 
 function AdminCommentsList({ announcementId }: { announcementId: string }) {
   const comments = useAdminAnnouncementComments(announcementId, true);
+  const deleteComment = useDeleteAdminAnnouncementComment(announcementId);
 
   return (
     <div className="space-y-2 border-t border-white/10 px-4 py-3">
       {comments.isLoading && <p className="text-xs text-white/40">Loading comments…</p>}
       {comments.data && comments.data.length === 0 && <p className="text-xs text-white/40">No comments on this announcement.</p>}
+      {deleteComment.isError && <p className="text-xs text-red-400">{describeNewsError(deleteComment.error)}</p>}
       {comments.data?.map((comment) => (
-        <div key={comment.id} className="rounded-lg bg-black/20 px-3 py-2">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-white/80">{comment.authorName}</span>
-            <span className="text-[10px] text-white/30">{new Date(comment.createdAt).toLocaleString()}</span>
+        <div key={comment.id} className="flex items-start justify-between gap-2 rounded-lg bg-black/20 px-3 py-2">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-white/80">{comment.authorName}</span>
+              <span className="text-[10px] text-white/30">{new Date(comment.createdAt).toLocaleString()}</span>
+            </div>
+            <p className="mt-0.5 whitespace-pre-wrap break-words text-xs text-white/60">{comment.content}</p>
           </div>
-          <p className="mt-0.5 whitespace-pre-wrap break-words text-xs text-white/60">{comment.content}</p>
+          <button
+            onClick={() => window.confirm("Delete this comment?") && deleteComment.mutate(comment.id)}
+            disabled={deleteComment.isPending}
+            aria-label={`Delete comment by ${comment.authorName}`}
+            className="shrink-0 rounded-lg p-1.5 text-white/35 hover:bg-red-500/10 hover:text-red-400"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </button>
         </div>
       ))}
     </div>

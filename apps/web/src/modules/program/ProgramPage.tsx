@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Atom, Brain, BookOpen, Calculator, ChevronRight, Dna, FileText, Folder, Languages, Star, type LucideIcon } from "lucide-react";
-import { FILIERES, SUBJECTS, type Filiere, type Subject } from "@bac/shared";
+import { SUBJECTS, type Filiere, type Subject } from "@bac/shared";
 import { ApiError } from "../../lib/api-client";
 import { useStudentMe } from "../auth/useAuth";
 import { StudentPageHeader } from "../student-shell/StudentPageHeader";
@@ -11,7 +11,6 @@ import { usePdfProgressStore } from "./pdfProgressStore";
 import type { ProgramFileEntry, ProgramSubjectCatalogue } from "./api";
 import { useSubjectTimeTracker } from "../stats/useStudyTimeTracking";
 
-const CATEGORY_STORAGE_KEY = "nqraw:program-category";
 const SUBJECT_ICONS: Record<Subject, LucideIcon> = {
   math: Calculator,
   physics: Atom,
@@ -26,10 +25,6 @@ const SUBJECT_STYLES: Record<Subject, string> = {
   english: "bg-violet-400/10 text-violet-300",
   philosophy: "bg-blue-400/10 text-blue-400",
 };
-
-function isFiliere(value: string | null): value is Filiere {
-  return Boolean(value && (FILIERES as readonly string[]).includes(value));
-}
 
 function isSubject(value: string | null): value is Subject {
   return Boolean(value && (SUBJECTS as readonly string[]).includes(value));
@@ -49,25 +44,11 @@ export function ProgramPage() {
   const { data: student } = useStudentMe();
   const [searchParams, setSearchParams] = useSearchParams();
   const querySubject = searchParams.get("subject");
-  const [selectedFiliere, setSelectedFiliere] = useState<Filiere>(() => {
-    const saved = localStorage.getItem(CATEGORY_STORAGE_KEY);
-    return isFiliere(saved) ? saved : "SM";
-  });
+  const selectedFiliere = (student?.filiere as Filiere | undefined) ?? undefined;
   const selectedSubject = isSubject(querySubject) ? querySubject : null;
   const { data: catalogue, isLoading, isError, error, refetch } = useProgramCatalogue(selectedFiliere);
   useSubjectTimeTracker(selectedSubject);
 
-  useEffect(() => {
-    if (student?.filiere && !localStorage.getItem(CATEGORY_STORAGE_KEY)) {
-      setSelectedFiliere(student.filiere as Filiere);
-    }
-  }, [student?.filiere]);
-
-  const changeFiliere = (filiere: Filiere) => {
-    setSelectedFiliere(filiere);
-    localStorage.setItem(CATEGORY_STORAGE_KEY, filiere);
-    setSearchParams({});
-  };
   const openSubject = (subject: Subject) => setSearchParams({ subject });
   const subjectData = catalogue?.subjects.find((subject) => subject.subject === selectedSubject);
   const fileCount = subjectData ? subjectData.folders.reduce((total, folder) => total + folder.files.length, 0) + subjectData.looseFiles.length : 0;
@@ -78,27 +59,15 @@ export function ProgramPage() {
     <div className="space-y-3">
       <StudentPageHeader eyebrow="BAC 2027" title="Program" />
 
-      <section className="flex flex-col justify-between gap-3 rounded-[18px] border border-white/[0.15] bg-[#202020] px-4 py-3 sm:flex-row sm:items-center sm:px-5" aria-label={t("program.categoryLabel")}>
+      <section className="flex items-center justify-between gap-3 rounded-[18px] border border-white/[0.15] bg-[#202020] px-4 py-3 sm:px-5" aria-label={t("program.categoryLabel")}>
         <div>
           <p className="text-[9px] font-bold uppercase tracking-[0.15em] text-white/55">{t("program.yourCategory")}</p>
-          <p className="mt-1 text-sm font-bold text-white">{selectedFiliere}</p>
-        </div>
-        <div className="flex w-full max-w-[190px] rounded-xl bg-[#101010] p-1 sm:w-auto">
-          {FILIERES.map((filiere) => (
-            <button
-              key={filiere}
-              onClick={() => changeFiliere(filiere)}
-              aria-pressed={selectedFiliere === filiere}
-              className={`flex-1 rounded-lg px-3 py-2 text-[9px] font-bold transition sm:min-w-[55px] ${selectedFiliere === filiere ? "bg-[#252525] text-white shadow-[0_2px_10px_rgba(0,0,0,.5)]" : "text-white/45 hover:text-white/80"}`}
-            >
-              {filiere}
-            </button>
-          ))}
+          <p className="mt-1 text-sm font-bold text-white">{selectedFiliere ?? "…"}</p>
         </div>
       </section>
-      <p className="text-[11px] leading-5 text-white/55">{t("program.categoryHint", { filiere: selectedFiliere })}</p>
+      {selectedFiliere && <p className="text-[11px] leading-5 text-white/55">{t("program.categoryHint", { filiere: selectedFiliere })}</p>}
 
-      {isLoading && <p role="status" className="py-4 text-xs text-white/45">{t("program.loading")}</p>}
+      {(isLoading || !selectedFiliere) && <p role="status" className="py-4 text-xs text-white/45">{t("program.loading")}</p>}
       {showLoadError && (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.15] bg-[#09090f] p-4">
           <p className="text-xs text-white/65">{t("program.loadError")}</p>
@@ -106,7 +75,7 @@ export function ProgramPage() {
         </div>
       )}
 
-      {!isLoading && !showLoadError && !selectedSubject && (
+      {!isLoading && selectedFiliere && !showLoadError && !selectedSubject && (
         <div className="grid gap-2.5 sm:grid-cols-2">
           {SUBJECTS.map((subject) => {
             const Icon = SUBJECT_ICONS[subject];
@@ -130,7 +99,7 @@ export function ProgramPage() {
         </div>
       )}
 
-      {!isLoading && !showLoadError && selectedSubject && (
+      {!isLoading && selectedFiliere && !showLoadError && selectedSubject && (
         <SubjectDetail
           filiere={selectedFiliere}
           selectedSubject={selectedSubject}
@@ -223,8 +192,9 @@ function FolderBlock({
 
 function FileList({ filiere, subject, files }: { filiere: string; subject: Subject; files: ProgramFileEntry[] }) {
   const navigate = useNavigate();
-  const favoriteFileIds = usePdfProgressStore((state) => state.favoriteFileIds);
+  const favorites = usePdfProgressStore((state) => state.favorites);
   const toggleFavorite = usePdfProgressStore((state) => state.toggleFavorite);
+  const isFavorite = (fileId: string) => favorites.some((favorite) => favorite.fileId === fileId);
   return (
     <ul className="space-y-1.5">
       {files.map((file) => (
@@ -234,8 +204,13 @@ function FileList({ filiere, subject, files }: { filiere: string; subject: Subje
             <span className="truncate">{file.name}</span>
             <span className="shrink-0 text-[10px] text-white/40">{formatSize(file.sizeBytes)}</span>
           </button>
-          <button onClick={() => toggleFavorite(file.id)} aria-pressed={favoriteFileIds.includes(file.id)} aria-label={`Save ${file.name} as favorite`} className="ml-2 shrink-0 text-white/35 transition hover:text-violet-300">
-            <Star className={`h-4 w-4 ${favoriteFileIds.includes(file.id) ? "fill-violet-300 text-violet-300" : ""}`} />
+          <button
+            onClick={() => toggleFavorite({ fileId: file.id, filiere, name: file.name, subject })}
+            aria-pressed={isFavorite(file.id)}
+            aria-label={`Save ${file.name} as favorite`}
+            className="ml-2 shrink-0 text-white/35 transition hover:text-violet-300"
+          >
+            <Star className={`h-4 w-4 ${isFavorite(file.id) ? "fill-violet-300 text-violet-300" : ""}`} />
           </button>
         </li>
       ))}

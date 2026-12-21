@@ -351,6 +351,25 @@ export function HomePage() {
         </div>
 
       </section>
+
+      <section
+        className="home-countdown-banner relative isolate overflow-hidden rounded-[22px] p-5 sm:p-7"
+        aria-labelledby="countdown-banner-heading"
+      >
+        <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:items-center sm:justify-between sm:text-left">
+          <div>
+            <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-violet-300/75">{t("home.baccalaureate2027")}</p>
+            <h2 id="countdown-banner-heading" className="mt-1 text-lg font-semibold tracking-tight text-white sm:text-xl">
+              {t("home.daysRemaining")}
+            </h2>
+            <p className="mt-1 text-xs text-white/50">{t("home.untilJune2027")}</p>
+          </div>
+          <div className="flex items-baseline gap-2">
+            <span className="text-5xl font-bold tabular-nums leading-none tracking-tight text-white sm:text-6xl">{formattedDays}</span>
+            <span className="text-sm font-medium text-white/50">{t("home.days")}</span>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

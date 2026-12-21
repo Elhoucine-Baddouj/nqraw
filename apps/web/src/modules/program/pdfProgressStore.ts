@@ -12,6 +12,14 @@ export interface RecentPdf {
   openedAt: string;
 }
 
+export interface FavoritePdf {
+  fileId: string;
+  filiere: string;
+  name: string;
+  subject?: Subject;
+  favoritedAt: string;
+}
+
 const MAX_RECENTS = 12;
 
 export interface PdfViewState {
@@ -23,10 +31,10 @@ export interface PdfViewState {
 interface PdfProgressState {
   /** Position de lecture par fichier (page, défilement, zoom) — jamais synchronisé serveur, local par élève. */
   viewStateByFile: Record<string, PdfViewState>;
-  favoriteFileIds: string[];
+  favorites: FavoritePdf[];
   recents: RecentPdf[];
   setViewState: (fileId: string, state: PdfViewState) => void;
-  toggleFavorite: (fileId: string) => void;
+  toggleFavorite: (entry: Omit<FavoritePdf, "favoritedAt">) => void;
   recordOpened: (entry: Omit<RecentPdf, "openedAt">) => void;
 }
 
@@ -34,15 +42,17 @@ export const usePdfProgressStore = create<PdfProgressState>()(
   persist(
     (set, get) => ({
       viewStateByFile: {},
-      favoriteFileIds: [],
+      favorites: [],
       recents: [],
       setViewState: (fileId, state) => set((s) => ({ viewStateByFile: { ...s.viewStateByFile, [fileId]: state } })),
-      toggleFavorite: (fileId) =>
-        set((s) => ({
-          favoriteFileIds: s.favoriteFileIds.includes(fileId)
-            ? s.favoriteFileIds.filter((id) => id !== fileId)
-            : [...s.favoriteFileIds, fileId],
-        })),
+      toggleFavorite: (entry) => {
+        const exists = get().favorites.some((favorite) => favorite.fileId === entry.fileId);
+        set({
+          favorites: exists
+            ? get().favorites.filter((favorite) => favorite.fileId !== entry.fileId)
+            : [{ ...entry, favoritedAt: new Date().toISOString() }, ...get().favorites],
+        });
+      },
       recordOpened: (entry) => {
         const existing = get().recents.filter((r) => r.fileId !== entry.fileId);
         const recents = [{ ...entry, openedAt: new Date().toISOString() }, ...existing].slice(0, MAX_RECENTS);

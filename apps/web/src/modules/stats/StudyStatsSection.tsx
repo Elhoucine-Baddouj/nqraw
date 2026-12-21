@@ -1,17 +1,11 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Clock3, TrendingUp } from "lucide-react";
-import { SUBJECTS, type Subject } from "@bac/shared";
+import { useNavigate } from "react-router";
+import { Clock3, FileText, Star } from "lucide-react";
+import { usePdfProgressStore } from "../program/pdfProgressStore";
 import { lastSevenDays, useStudyTimeStore } from "./studyTimeStore";
 
-/** Stable, distinct subject colors; each mark is also identified by its visible subject label. */
-const SUBJECT_COLORS: Record<Subject, string> = {
-  math: "#338ced",
-  physics: "#e76624",
-  svt: "#00a888",
-  english: "#d28e05",
-  philosophy: "#e24d8b",
-};
+const FAVORITES_PAGE_SIZE = 4;
 
 function formatDuration(totalSeconds: number): string {
   const totalMinutes = Math.round(totalSeconds / 60);
@@ -23,18 +17,26 @@ function formatDuration(totalSeconds: number): string {
   return `${hours}h ${minutes}m`;
 }
 
+function openViewerPath(fileId: string, filiere: string, name: string, subject?: string): string {
+  const params = new URLSearchParams({ filiere, name });
+  if (subject) params.set("subject", subject);
+  return `/program/viewer/${fileId}?${params.toString()}`;
+}
+
 export function StudyStatsSection() {
   const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
   const dailySeconds = useStudyTimeStore((state) => state.dailySeconds);
-  const subjectSeconds = useStudyTimeStore((state) => state.subjectSeconds);
+  const favorites = usePdfProgressStore((state) => state.favorites);
+  const [expanded, setExpanded] = useState(false);
 
   const days = useMemo(() => lastSevenDays(dailySeconds), [dailySeconds]);
   const todayKey = days[days.length - 1]?.date;
   const maxDailySeconds = Math.max(1, ...days.map((day) => day.seconds));
   const weekTotalSeconds = days.reduce((sum, day) => sum + day.seconds, 0);
 
-  const subjectTotals = SUBJECTS.map((subject) => ({ subject, seconds: subjectSeconds[subject] ?? 0 }));
-  const totalSubjectSeconds = subjectTotals.reduce((sum, entry) => sum + entry.seconds, 0);
+  const visibleFavorites = expanded ? favorites : favorites.slice(0, FAVORITES_PAGE_SIZE);
+  const hiddenCount = favorites.length - visibleFavorites.length;
 
   return (
     <section aria-labelledby="stats-heading" className="space-y-4">
@@ -45,22 +47,22 @@ export function StudyStatsSection() {
         </h2>
       </div>
 
-      <div className="grid items-stretch gap-3.5 lg:grid-cols-2">
-        <article className="study-stat-card rounded-[24px] p-4 sm:p-5">
-          <header className="flex items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-violet-300/20 bg-violet-300/[0.09] text-violet-200">
-              <Clock3 className="h-[18px] w-[18px]" aria-hidden="true" />
+      <div className="grid items-start gap-3.5 lg:grid-cols-2">
+        <article className="study-stat-card flex min-h-[200px] flex-col rounded-[24px] p-3 sm:p-3.5">
+          <header className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-violet-300/20 bg-violet-300/[0.09] text-violet-200">
+              <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-white/45">{t("stats.last7Days")}</p>
               <h3 className="mt-0.5 text-sm font-semibold text-white sm:text-base">{t("stats.timeOnPlatform")}</h3>
             </div>
-            <p className="shrink-0 text-right text-lg font-semibold tabular-nums tracking-tight text-white sm:text-xl">
+            <p className="shrink-0 text-right text-base font-semibold tabular-nums tracking-tight text-white sm:text-lg">
               {formatDuration(weekTotalSeconds)}
             </p>
           </header>
 
-          <div className="mt-6 flex items-end justify-between gap-2 sm:gap-3" role="group" aria-label={t("stats.dailyChartLabel")}>
+          <div className="mt-3 flex items-end justify-between gap-2 sm:gap-3" role="group" aria-label={t("stats.dailyChartLabel")}>
             {days.map((day) => {
               const isToday = day.date === todayKey;
               const heightPct = day.seconds > 0 ? Math.max(7, (day.seconds / maxDailySeconds) * 100) : 0;
@@ -69,8 +71,8 @@ export function StudyStatsSection() {
                 .replace(/\.$/, "");
               const accessibleLabel = `${weekdayLabel}: ${formatDuration(day.seconds)}`;
               return (
-                <div key={day.date} className="group relative flex min-w-0 flex-1 flex-col items-center gap-2">
-                  <div role="img" aria-label={accessibleLabel} className="relative flex h-[104px] w-full items-end justify-center rounded-xl px-1">
+                <div key={day.date} className="group relative flex min-w-0 flex-1 flex-col items-center gap-1">
+                  <div role="img" aria-label={accessibleLabel} className="relative flex h-[52px] w-full items-end justify-center rounded-xl px-1">
                     <div className="flex h-full w-full max-w-[44px] items-end justify-center overflow-hidden rounded-lg bg-white/[0.035]">
                       {day.seconds > 0 && (
                         <div
@@ -91,55 +93,52 @@ export function StudyStatsSection() {
           </div>
         </article>
 
-        <article className="study-stat-card rounded-[24px] p-4 sm:p-5">
-          <header className="flex items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-violet-300/20 bg-violet-300/[0.09] text-violet-200">
-              <TrendingUp className="h-[18px] w-[18px]" aria-hidden="true" />
+        <article className="study-stat-card flex min-h-[200px] flex-col rounded-[24px] p-3 sm:p-3.5">
+          <header className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-violet-300/20 bg-violet-300/[0.09] text-violet-200">
+              <Star className="h-3.5 w-3.5" aria-hidden="true" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-white/45">{t("stats.allTime")}</p>
-              <h3 className="mt-0.5 text-sm font-semibold text-white sm:text-base">{t("stats.timePerSubject")}</h3>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-white/45">{t("stats.pinned")}</p>
+              <h3 className="mt-0.5 text-sm font-semibold text-white sm:text-base">{t("stats.favorites")}</h3>
             </div>
-            <p className="shrink-0 text-right text-lg font-semibold tabular-nums tracking-tight text-white sm:text-xl">
-              {formatDuration(totalSubjectSeconds)}
-            </p>
+            {favorites.length > 0 && (
+              <p className="shrink-0 text-right text-base font-semibold tabular-nums tracking-tight text-white sm:text-lg">{favorites.length}</p>
+            )}
           </header>
 
-          {totalSubjectSeconds === 0 ? (
-            <p className="mt-5 rounded-2xl border border-dashed border-white/[0.12] bg-black/20 px-4 py-6 text-center text-xs leading-5 text-white/45">
-              {t("stats.noSubjectTime")}
+          {favorites.length === 0 ? (
+            <p className="mt-3 rounded-2xl border border-dashed border-white/[0.12] bg-black/20 px-4 py-4 text-center text-xs leading-5 text-white/45">
+              {t("stats.noFavorites")}
             </p>
           ) : (
-            <div className="mt-5 space-y-3.5" role="list" aria-label={t("stats.timePerSubject")}>
-              {subjectTotals.map(({ subject, seconds }) => {
-                // Part du temps total (toutes matières confondues), pas relatif à la matière la plus
-                // étudiée — sinon la première matière ouverte reste "pleine" indéfiniment (cf. bug signalé).
-                const sharePct = totalSubjectSeconds > 0 ? (seconds / totalSubjectSeconds) * 100 : 0;
-                const widthPct = seconds > 0 ? Math.max(2, sharePct) : 0;
-                return (
-                  <div key={subject} role="listitem">
-                    <div className="mb-1.5 flex items-center justify-between gap-3 text-xs">
-                      <span className="flex min-w-0 items-center gap-2 font-medium text-white/80">
-                        <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: SUBJECT_COLORS[subject] }} aria-hidden="true" />
-                        <span className="truncate">{t(`subjects.${subject}`)}</span>
-                      </span>
-                      <span className="shrink-0 tabular-nums text-white/55">
-                        {formatDuration(seconds)} <span className="text-white/30">· {Math.round(sharePct)}%</span>
-                      </span>
-                    </div>
-                    <div
-                      className="h-2 w-full overflow-hidden rounded-full bg-white/[0.055]"
-                      role="progressbar"
-                      aria-label={t(`subjects.${subject}`)}
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                      aria-valuenow={Math.round(sharePct)}
-                    >
-                      <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${widthPct}%`, backgroundColor: SUBJECT_COLORS[subject] }} />
-                    </div>
-                  </div>
-                );
-              })}
+            <div className="mt-3 space-y-1" role="list" aria-label={t("stats.favorites")}>
+              {visibleFavorites.map((favorite) => (
+                <button
+                  key={favorite.fileId}
+                  role="listitem"
+                  onClick={() => navigate(openViewerPath(favorite.fileId, favorite.filiere, favorite.name, favorite.subject))}
+                  className="group flex w-full items-center gap-2 rounded-xl border border-transparent bg-white/[0.025] px-2 py-1.5 text-left transition hover:border-violet-300/20 hover:bg-white/[0.045]"
+                >
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-violet-300/[0.08] text-violet-300">
+                    <FileText className="h-3 w-3" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-xs font-medium text-white/85">{favorite.name}</span>
+                    <span className="mt-0.5 block text-[10px] uppercase tracking-[0.1em] text-white/35">{favorite.filiere}</span>
+                  </span>
+                  <Star className="h-3 w-3 shrink-0 fill-violet-300 text-violet-300" aria-hidden="true" />
+                </button>
+              ))}
+
+              {favorites.length > FAVORITES_PAGE_SIZE && (
+                <button
+                  onClick={() => setExpanded((value) => !value)}
+                  className="w-full rounded-xl py-1 text-center text-xs font-medium text-violet-300 transition hover:text-violet-200"
+                >
+                  {expanded ? t("stats.showLess") : t("stats.showMore", { count: hiddenCount })}
+                </button>
+              )}
             </div>
           )}
         </article>
