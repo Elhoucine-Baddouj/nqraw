@@ -5,6 +5,7 @@ import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from "pdfjs-dist";
 import { SUBJECTS, type Subject } from "@bac/shared";
 import { getPdfJs } from "./pdfjsSetup";
 import { programFileUrl } from "./api";
+import { codeProgramFileUrl } from "./codeProgramApi";
 import { usePdfProgressStore } from "./pdfProgressStore";
 import { playFocusAlarm, useFocusStore } from "../focus/focusStore";
 import { useSubjectTimeTracker } from "../stats/useStudyTimeTracking";
@@ -57,6 +58,8 @@ export function PdfViewerPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const filiere = searchParams.get("filiere") ?? "";
+  const code = searchParams.get("code") ?? "";
+  const favoriteSource = filiere || code;
   const name = searchParams.get("name") ?? "Document";
   const subject = isSubject(searchParams.get("subject")) ? (searchParams.get("subject") as Subject) : null;
   useSubjectTimeTracker(subject);
@@ -119,7 +122,7 @@ export function PdfViewerPage() {
   // --- Chargement du document -------------------------------------------------
 
   useEffect(() => {
-    if (!fileId || !filiere) {
+    if (!fileId || !favoriteSource) {
       setStatus("error");
       return;
     }
@@ -130,12 +133,13 @@ export function PdfViewerPage() {
     pageMetaRef.current.clear();
     pagePromisesRef.current.clear();
     renderedZoomRef.current.clear();
-    recordOpened({ fileId, filiere, name, subject: subject ?? undefined });
+    recordOpened({ fileId, filiere: favoriteSource, name, subject: subject ?? undefined });
 
     (async () => {
       try {
         const pdfjsLib = await getPdfJs();
-        const res = await fetch(programFileUrl(filiere, fileId), { credentials: "include" });
+        const fileUrl = code ? codeProgramFileUrl(code, fileId) : programFileUrl(filiere, fileId);
+        const res = await fetch(fileUrl, { credentials: "include" });
         if (!res.ok) throw new Error("Failed to fetch PDF");
         const data = await res.arrayBuffer();
         if (cancelled) return;
@@ -159,7 +163,7 @@ export function PdfViewerPage() {
       pdfDocRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fileId, filiere]);
+  }, [fileId, filiere, code]);
 
   // --- Zoom initial (ajuste à la largeur, ou reprend le zoom sauvegardé) ------
 
@@ -513,7 +517,7 @@ export function PdfViewerPage() {
         <p className="min-w-0 flex-1 truncate text-sm font-medium text-white">{name}</p>
 
         <button
-          onClick={() => fileId && toggleFavorite({ fileId, filiere, name, subject: subject ?? undefined })}
+          onClick={() => fileId && toggleFavorite({ fileId, filiere: favoriteSource, name, subject: subject ?? undefined })}
           className="rounded-lg p-2 text-white/50 hover:bg-white/10 hover:text-accent-gold"
         >
           <Star className={`h-4 w-4 ${isFavorite ? "fill-accent-gold text-accent-gold" : ""}`} />

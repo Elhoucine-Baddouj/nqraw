@@ -20,10 +20,10 @@ async function bootstrap() {
   app.useGlobalFilters(new HttpExceptionFilter());
   app.enableCors({ origin: true, credentials: true });
 
-  const embeddedWorker = startEmbeddedWorkerIfEnabled(app);
-  if (embeddedWorker) {
+  const embeddedWorkers = startEmbeddedWorkerIfEnabled(app);
+  if (embeddedWorkers) {
     app.enableShutdownHooks();
-    process.on("SIGTERM", () => embeddedWorker.close());
+    process.on("SIGTERM", () => void Promise.all(embeddedWorkers.map((worker) => worker.close())));
   }
 
   // Déploiement de test gratuit (même origine → pas de souci de cookie cross-site) :

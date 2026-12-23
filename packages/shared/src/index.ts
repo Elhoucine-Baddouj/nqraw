@@ -21,15 +21,19 @@ export {
   SESSION_DURATION_HOURS,
 } from "./constants/limits";
 
-export { type ProgramPublishJobData } from "./types/jobs";
+export { type ProgramPublishJobData, type CodeProgramPublishJobData } from "./types/jobs";
 
 export {
   programStagingZipKey,
   programFileStorageKey,
+  codeProgramStagingZipKey,
+  codeProgramFileStorageKey,
   studentSpaceFileStorageKey,
   announcementImageStorageKey,
   pdfLibraryItemStorageKey,
 } from "./storage-keys";
+
+export { codeProgramCodeSchema, codeProgramCreateSchema, type CodeProgramCreateInput } from "./schemas/code-program.schema";
 
 export {
   studentSpaceFolderCreateSchema,

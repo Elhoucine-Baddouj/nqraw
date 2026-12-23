@@ -8,6 +8,14 @@ export function programFileStorageKey(filiere: string, programVersionId: string,
   return `program/${filiere}/${programVersionId}/${subject}/${relativePath}`;
 }
 
+export function codeProgramStagingZipKey(codeProgramVersionId: string): string {
+  return `code-program-staging/${codeProgramVersionId}.zip`;
+}
+
+export function codeProgramFileStorageKey(codeProgramId: string, codeProgramVersionId: string, subject: string, relativePath: string): string {
+  return `code-program/${codeProgramId}/${codeProgramVersionId}/${subject}/${relativePath}`;
+}
+
 export function studentSpaceFileStorageKey(studentId: string, fileId: string, extension: string): string {
   return `student-space/${studentId}/${fileId}.${extension}`;
 }

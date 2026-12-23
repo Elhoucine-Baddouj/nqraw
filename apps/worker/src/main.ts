@@ -4,6 +4,7 @@ import IORedis from "ioredis";
 import { createDb } from "@bac/db";
 import { LocalDiskStorageProvider, R2StorageProvider, type StorageProvider } from "@bac/storage";
 import { createProgramPublishProcessor } from "./program-publish.processor";
+import { createCodeProgramPublishProcessor } from "./code-program-publish.processor";
 
 function required(name: string): string {
   const value = process.env[name];
@@ -33,6 +34,7 @@ const db = createDb(required("DATABASE_URL"));
 const storage = createStorageProvider();
 
 const worker = new Worker("program-publish", createProgramPublishProcessor(db, storage), { connection });
+const codeProgramWorker = new Worker("code-program-publish", createCodeProgramPublishProcessor(db, storage), { connection });
 
 worker.on("ready", () => {
   console.log("[worker] connected to Redis, listening on queue 'program-publish'");
@@ -46,7 +48,19 @@ worker.on("error", (error) => {
   console.error("[worker] error:", error);
 });
 
+codeProgramWorker.on("ready", () => {
+  console.log("[worker] connected to Redis, listening on queue 'code-program-publish'");
+});
+
+codeProgramWorker.on("failed", (job, error) => {
+  console.error(`[worker] job ${job?.id} failed:`, error);
+});
+
+codeProgramWorker.on("error", (error) => {
+  console.error("[worker] error:", error);
+});
+
 process.on("SIGTERM", async () => {
-  await worker.close();
+  await Promise.all([worker.close(), codeProgramWorker.close()]);
   process.exit(0);
 });
