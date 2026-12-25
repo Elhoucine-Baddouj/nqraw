@@ -1,5 +1,5 @@
 import { apiClient, ApiError, type ApiErrorBody } from "../../lib/api-client";
-import type { ProgramFileEntry, ProgramFolder, ProgramJobState, ProgramSubjectCatalogue } from "./api";
+import { uploadDirectFilesRaw, type DirectFilesUploadResult, type ProgramFileEntry, type ProgramFolder, type ProgramJobState, type ProgramSubjectCatalogue } from "./api";
 
 export interface CodeProgramCatalogue {
   code: string;
@@ -95,4 +95,12 @@ export const codeProgramApi = {
   getAdminStatus: (codeProgramId: string) => apiClient.get<CodeProgramStatus | null>(`/admin/code-programs/${codeProgramId}/status`),
   getJobStatus: (jobId: string) => apiClient.get<CodeProgramJobStatus>(`/admin/code-programs/jobs/${jobId}`),
   uploadZip: uploadZipRaw,
+  uploadFiles: (
+    codeProgramId: string,
+    subject: string,
+    folderCategory: string | undefined,
+    files: File[],
+    onProgress?: (percent: number) => void,
+  ): Promise<DirectFilesUploadResult> =>
+    uploadDirectFilesRaw(`/api/v1/admin/code-programs/${codeProgramId}/files`, subject, folderCategory, files, onProgress),
 };

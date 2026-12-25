@@ -11,16 +11,22 @@ import {
   PayloadTooLargeException,
   Post,
   Req,
+  UploadedFiles,
   UseGuards,
+  UseInterceptors,
   UsePipes,
 } from "@nestjs/common";
+import { FilesInterceptor } from "@nestjs/platform-express";
+import { memoryStorage } from "multer";
 import type { Request } from "express";
 import {
   FILE_LIMITS,
   codeProgramCreateSchema,
   codeProgramUpdateSchema,
+  programDirectFileMetaSchema,
   type CodeProgramCreateInput,
   type CodeProgramUpdateInput,
+  type ProgramDirectFileMetaInput,
 } from "@bac/shared";
 import { ZodValidationPipe } from "../../common/pipes/zod-validation.pipe";
 import { AdminAuthGuard } from "../auth/guards/admin-auth.guard";
@@ -114,5 +120,26 @@ export class AdminCodeProgramController {
 
     const jobId = await this.queue.enqueuePublish({ codeProgramVersionId: version.id, adminId });
     return { jobId };
+  }
+
+  @Post(":codeProgramId/files")
+  @HttpCode(201)
+  @UseInterceptors(FilesInterceptor("files", 50, { storage: memoryStorage(), limits: { fileSize: FILE_LIMITS.programZip.maxFileBytes } }))
+  async addDirectFiles(
+    @Param("codeProgramId") codeProgramId: string,
+    @Body(new ZodValidationPipe(programDirectFileMetaSchema)) body: ProgramDirectFileMetaInput,
+    @UploadedFiles() files: Express.Multer.File[],
+    @CurrentAdminId() adminId: string,
+  ) {
+    if (!files || files.length === 0) {
+      throw new BadRequestException({ error: { code: "NO_FILES", message: "No files provided" } });
+    }
+    return this.codeProgramService.addDirectFiles(
+      codeProgramId,
+      body.subject,
+      body.folderCategory ?? null,
+      files.map((file) => ({ originalName: file.originalname, buffer: file.buffer })),
+      adminId,
+    );
   }
 }

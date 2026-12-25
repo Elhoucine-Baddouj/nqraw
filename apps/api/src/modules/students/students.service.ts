@@ -96,6 +96,9 @@ export class StudentsService {
         passwordHash,
         authProvider: "local",
         filiere: input.filiere,
+        // L'admin a déjà vérifié l'identité de l'élève en créant le compte lui-même : pas besoin
+        // de repasser par le code de vérification par e-mail (qui dépend de SMTP, cf. self-signup).
+        emailVerifiedAt: new Date(),
       })
       .returning();
 

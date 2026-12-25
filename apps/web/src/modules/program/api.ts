@@ -78,9 +78,58 @@ function uploadZipRaw(filiere: string, file: File, onProgress?: (percent: number
   });
 }
 
+export interface DirectFilesUploadResult {
+  versionId: string;
+  fileCount: number;
+  totalSizeBytes: number;
+}
+
+/** Upload multipart réutilisable (fichiers + matière + dossier optionnel), sans passer par un ZIP. */
+export function uploadDirectFilesRaw(
+  url: string,
+  subject: string,
+  folderCategory: string | undefined,
+  files: File[],
+  onProgress?: (percent: number) => void,
+): Promise<DirectFilesUploadResult> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", url);
+    xhr.withCredentials = true;
+
+    const formData = new FormData();
+    formData.append("subject", subject);
+    if (folderCategory) formData.append("folderCategory", folderCategory);
+    for (const file of files) formData.append("files", file, file.name);
+
+    xhr.upload.onprogress = (event) => {
+      if (onProgress && event.lengthComputable) {
+        onProgress(Math.round((event.loaded / event.total) * 100));
+      }
+    };
+
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve(JSON.parse(xhr.responseText) as DirectFilesUploadResult);
+        return;
+      }
+      try {
+        reject(new ApiError(xhr.status, JSON.parse(xhr.responseText) as ApiErrorBody));
+      } catch {
+        reject(new Error(`Upload failed with status ${xhr.status}`));
+      }
+    };
+    xhr.onerror = () => reject(new Error("Network error during upload"));
+    xhr.send(formData);
+  });
+}
+
 export const programApi = {
   getCatalogue: (filiere: string) => apiClient.get<ProgramCatalogue>(`/program/${filiere}`),
   getAdminStatus: (filiere: string) => apiClient.get<ProgramStatus | null>(`/admin/program/${filiere}/status`),
   getJobStatus: (jobId: string) => apiClient.get<ProgramJobStatus>(`/admin/program/jobs/${jobId}`),
   uploadZip: uploadZipRaw,
+  deleteActiveVersion: (filiere: string) => apiClient.delete<void>(`/admin/program/${filiere}`),
+  uploadFiles: (filiere: string, subject: string, folderCategory: string | undefined, files: File[], onProgress?: (percent: number) => void) =>
+    uploadDirectFilesRaw(`/api/v1/admin/program/${filiere}/files`, subject, folderCategory, files, onProgress),
 };

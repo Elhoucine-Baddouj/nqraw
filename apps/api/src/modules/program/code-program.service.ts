@@ -1,19 +1,31 @@
-import { Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, Inject, Injectable, NotFoundException, PayloadTooLargeException } from "@nestjs/common";
 import { pipeline } from "node:stream/promises";
-import { and, desc, eq, max } from "drizzle-orm";
+import { and, desc, eq, max, or } from "drizzle-orm";
 import {
+  auditLog,
   codePrograms,
   codeProgramFiles,
   codeProgramVersions,
   type CodeProgram,
   type CodeProgramFile,
   type CodeProgramVersion,
+  type NewCodeProgramFile,
 } from "@bac/db";
 import { DATABASE_CONNECTION } from "../../database/database.module";
 import type { Database } from "@bac/db";
 import { STORAGE_PROVIDER, type StorageProvider } from "@bac/storage";
-import { PROGRAM_FOLDER_ORDER, SUBJECT_LABELS, SUBJECTS, codeProgramStagingZipKey, type Subject } from "@bac/shared";
+import {
+  FILE_LIMITS,
+  PROGRAM_FOLDER_ORDER,
+  SUBJECT_LABELS,
+  SUBJECTS,
+  codeProgramFileStorageKey,
+  codeProgramStagingZipKey,
+  type Subject,
+} from "@bac/shared";
 import { SizeLimitEnforcer } from "./size-limit-stream";
+import { isValidPdfBuffer } from "./pdf-buffer-validation";
+import type { DirectFileInput } from "./program.service";
 import type { ProgramCatalogueFileEntry, ProgramCatalogueFolder, ProgramCatalogueSubject } from "./program.service";
 
 export interface CodeProgramCatalogue {
@@ -286,5 +298,120 @@ export class CodeProgramService {
       await this.markVersionFailed(version.id, error instanceof Error ? error.message : "Upload stream failed");
       throw error;
     }
+  }
+
+  /**
+   * Ajoute un ou plusieurs fichiers directement (sans ZIP) à la version active, qui est créée si
+   * elle n'existe pas encore. Un fichier de même matière + même chemin relatif remplace l'existant.
+   */
+  async addDirectFiles(
+    codeProgramId: string,
+    subject: Subject,
+    folderCategory: string | null,
+    files: DirectFileInput[],
+    adminId: string,
+  ): Promise<{ versionId: string; fileCount: number; totalSizeBytes: number }> {
+    if (files.length === 0) {
+      throw new BadRequestException({ error: { code: "NO_FILES", message: "No files provided" } });
+    }
+    for (const file of files) {
+      if (file.buffer.byteLength > FILE_LIMITS.programZip.maxFileBytes) {
+        throw new PayloadTooLargeException({
+          error: { code: "FILE_TOO_LARGE", message: `${file.originalName} exceeds the per-file size limit` },
+        });
+      }
+      if (!isValidPdfBuffer(file.buffer)) {
+        throw new BadRequestException({ error: { code: "INVALID_PDF", message: `${file.originalName} is not a valid PDF` } });
+      }
+    }
+
+    let version = await this.getActiveVersion(codeProgramId);
+    if (!version) {
+      const versionNumber = await this.nextVersionNumber(codeProgramId);
+      const [created] = await this.db
+        .insert(codeProgramVersions)
+        .values({
+          codeProgramId,
+          versionNumber,
+          status: "published",
+          zipOriginalFilename: "(direct file upload)",
+          isActive: true,
+          publishedAt: new Date(),
+          publishedByAdminId: adminId,
+        })
+        .returning();
+      version = created;
+    }
+
+    const existingFiles = await this.db
+      .select({
+        id: codeProgramFiles.id,
+        subject: codeProgramFiles.subject,
+        relativePath: codeProgramFiles.relativePath,
+        storageKey: codeProgramFiles.storageKey,
+      })
+      .from(codeProgramFiles)
+      .where(eq(codeProgramFiles.codeProgramVersionId, version.id));
+    const existingByPath = new Map(existingFiles.map((file) => [`${file.subject}|${file.relativePath}`, file]));
+    const replacingCount = files.filter((file) => {
+      const relativePath = folderCategory ? `${folderCategory}/${file.originalName}` : file.originalName;
+      return existingByPath.has(`${subject}|${relativePath}`);
+    }).length;
+    const netNewCount = files.length - replacingCount;
+
+    if (existingFiles.length + netNewCount > FILE_LIMITS.programZip.maxFileCount) {
+      throw new BadRequestException({ error: { code: "TOO_MANY_FILES", message: `This would exceed the ${FILE_LIMITS.programZip.maxFileCount} file limit` } });
+    }
+
+    const newFiles: NewCodeProgramFile[] = [];
+    const toDelete: { id: string; storageKey: string }[] = [];
+    for (const file of files) {
+      const relativePath = folderCategory ? `${folderCategory}/${file.originalName}` : file.originalName;
+      const storageKey = codeProgramFileStorageKey(codeProgramId, version.id, subject, relativePath);
+      const existing = existingByPath.get(`${subject}|${relativePath}`);
+      if (existing) {
+        toDelete.push({ id: existing.id, storageKey: existing.storageKey });
+      }
+      await this.storage.putObject({ key: storageKey, body: file.buffer, contentType: "application/pdf" });
+      newFiles.push({
+        codeProgramVersionId: version.id,
+        subject,
+        relativePath,
+        folderCategory,
+        storageKey,
+        mimeType: "application/pdf",
+        sizeBytes: file.buffer.byteLength,
+      });
+    }
+
+    await this.db.transaction(async (tx) => {
+      if (toDelete.length > 0) {
+        await tx.delete(codeProgramFiles).where(
+          and(
+            eq(codeProgramFiles.codeProgramVersionId, version!.id),
+            or(...toDelete.map((entry) => eq(codeProgramFiles.id, entry.id))),
+          ),
+        );
+      }
+      await tx.insert(codeProgramFiles).values(newFiles);
+      await tx.insert(auditLog).values({
+        actorAdminId: adminId,
+        action: "code_program.files_added",
+        targetType: "code_program_version",
+        targetId: version!.id,
+        metadata: { codeProgramId, subject, folderCategory, addedCount: newFiles.length },
+      });
+    });
+    await Promise.all(toDelete.map((entry) => this.storage.deleteObject(entry.storageKey).catch(() => undefined)));
+
+    const allFiles = await this.db
+      .select({ sizeBytes: codeProgramFiles.sizeBytes })
+      .from(codeProgramFiles)
+      .where(eq(codeProgramFiles.codeProgramVersionId, version.id));
+    const fileCount = allFiles.length;
+    const totalSizeBytes = allFiles.reduce((sum, file) => sum + file.sizeBytes, 0);
+    await this.db.update(codeProgramVersions).set({ fileCount, totalSizeBytes }).where(eq(codeProgramVersions.id, version.id));
+
+    return { versionId: version.id, fileCount, totalSizeBytes };
   }
 }

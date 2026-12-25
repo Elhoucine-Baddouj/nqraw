@@ -1,6 +1,8 @@
 import {
   BadRequestException,
+  Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   NotFoundException,
@@ -8,12 +10,17 @@ import {
   PayloadTooLargeException,
   Post,
   Req,
+  UploadedFiles,
   UseGuards,
+  UseInterceptors,
 } from "@nestjs/common";
+import { FilesInterceptor } from "@nestjs/platform-express";
+import { memoryStorage } from "multer";
 import type { Request } from "express";
-import { FILIERES, FILE_LIMITS, type Filiere } from "@bac/shared";
+import { FILIERES, FILE_LIMITS, programDirectFileMetaSchema, type Filiere, type ProgramDirectFileMetaInput } from "@bac/shared";
 import { AdminAuthGuard } from "../auth/guards/admin-auth.guard";
 import { CurrentAdminId } from "../auth/decorators/current-admin.decorator";
+import { ZodValidationPipe } from "../../common/pipes/zod-validation.pipe";
 import { ProgramService } from "./program.service";
 import { ProgramQueueService } from "./program-queue.service";
 
@@ -89,5 +96,34 @@ export class AdminProgramController {
 
     const jobId = await this.queue.enqueuePublish({ programVersionId: version.id, adminId });
     return { jobId };
+  }
+
+  @Delete(":filiere")
+  @HttpCode(204)
+  async deleteActiveVersion(@Param("filiere") filiereParam: string, @CurrentAdminId() adminId: string) {
+    const filiere = parseFiliere(filiereParam);
+    await this.programService.deleteActiveVersion(filiere, adminId);
+  }
+
+  @Post(":filiere/files")
+  @HttpCode(201)
+  @UseInterceptors(FilesInterceptor("files", 50, { storage: memoryStorage(), limits: { fileSize: FILE_LIMITS.programZip.maxFileBytes } }))
+  async addDirectFiles(
+    @Param("filiere") filiereParam: string,
+    @Body(new ZodValidationPipe(programDirectFileMetaSchema)) body: ProgramDirectFileMetaInput,
+    @UploadedFiles() files: Express.Multer.File[],
+    @CurrentAdminId() adminId: string,
+  ) {
+    const filiere = parseFiliere(filiereParam);
+    if (!files || files.length === 0) {
+      throw new BadRequestException({ error: { code: "NO_FILES", message: "No files provided" } });
+    }
+    return this.programService.addDirectFiles(
+      filiere,
+      body.subject,
+      body.folderCategory ?? null,
+      files.map((file) => ({ originalName: file.originalname, buffer: file.buffer })),
+      adminId,
+    );
   }
 }

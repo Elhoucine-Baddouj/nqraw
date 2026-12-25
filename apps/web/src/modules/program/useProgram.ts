@@ -49,6 +49,33 @@ export function useAdminProgramUpload(filiere: string) {
   return { ...mutation, progress };
 }
 
+export function useDeleteProgramVersion(filiere: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => programApi.deleteActiveVersion(filiere),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["program", "admin-status", filiere] });
+    },
+  });
+}
+
+export function useAdminProgramFilesUpload(filiere: string) {
+  const queryClient = useQueryClient();
+  const [progress, setProgress] = useState(0);
+
+  const mutation = useMutation({
+    mutationFn: ({ subject, folderCategory, files }: { subject: string; folderCategory: string | undefined; files: File[] }) => {
+      setProgress(0);
+      return programApi.uploadFiles(filiere, subject, folderCategory, files, setProgress);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["program", "admin-status", filiere] });
+    },
+  });
+
+  return { ...mutation, progress };
+}
+
 export function describeProgramError(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.body.error.code === "PROGRAM_NOT_PUBLISHED") {
@@ -59,6 +86,9 @@ export function describeProgramError(error: unknown): string {
     }
     if (error.body.error.code === "CONTENT_LENGTH_REQUIRED") {
       return "Upload failed: missing content length.";
+    }
+    if (error.body.error.code === "NO_FILES") {
+      return "Choose at least one file.";
     }
     return error.body.error.message;
   }

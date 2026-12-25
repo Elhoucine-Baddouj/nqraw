@@ -40,6 +40,7 @@ export {
   type CodeProgramCreateInput,
   type CodeProgramUpdateInput,
 } from "./schemas/code-program.schema";
+export { programDirectFileMetaSchema, type ProgramDirectFileMetaInput } from "./schemas/program-direct-files.schema";
 
 export {
   studentSpaceFolderCreateSchema,

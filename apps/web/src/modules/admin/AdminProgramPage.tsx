@@ -1,10 +1,18 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
-import { BookOpen, CheckCircle2, KeyRound, Loader2, Pencil, Trash2, UploadCloud, XCircle } from "lucide-react";
-import { FILIERES, type Filiere } from "@bac/shared";
+import { BookOpen, CheckCircle2, FilePlus2, KeyRound, Loader2, Pencil, Trash2, UploadCloud, XCircle } from "lucide-react";
+import { FILIERES, PROGRAM_FOLDER_ORDER, SUBJECTS, SUBJECT_LABELS, type Filiere } from "@bac/shared";
 import { useAdminMe, useAdminLogout } from "../auth/useAuth";
-import { useAdminProgramJob, useAdminProgramStatus, useAdminProgramUpload, describeProgramError } from "../program/useProgram";
+import type { DirectFilesUploadResult } from "../program/api";
+import {
+  useAdminProgramJob,
+  useAdminProgramStatus,
+  useAdminProgramUpload,
+  useDeleteProgramVersion,
+  useAdminProgramFilesUpload,
+  describeProgramError,
+} from "../program/useProgram";
 import type { CodeProgramSummary } from "../program/codeProgramApi";
 import {
   useAdminCodePrograms,
@@ -14,6 +22,7 @@ import {
   useAdminCodeProgramStatus,
   useAdminCodeProgramJob,
   useAdminCodeProgramUpload,
+  useAdminCodeProgramFilesUpload,
   describeCodeProgramError,
 } from "../program/useCodeProgram";
 import { AdminPageHeader } from "./AdminPageHeader";
@@ -66,6 +75,7 @@ export function AdminProgramPage() {
 
         <StatusCard filiere={filiere} />
         <UploadCard filiere={filiere} />
+        <ProgramFilesUploadCard filiere={filiere} />
 
         <CodeProgramsPanel />
       </div>
@@ -179,6 +189,9 @@ function CodeProgramsPanel() {
         <div className="mt-5 space-y-4 border-t border-white/10 pt-4">
           <CodeProgramStatusCard codeProgramId={selected.id} />
           <CodeProgramUploadCard codeProgramId={selected.id} />
+          <div className="border-t border-white/10 pt-4">
+            <CodeProgramFilesUploadCard codeProgramId={selected.id} />
+          </div>
         </div>
       )}
     </StudentPanel>
@@ -428,30 +441,47 @@ function CodeProgramUploadCard({ codeProgramId }: { codeProgramId: string }) {
 
 function StatusCard({ filiere }: { filiere: Filiere }) {
   const { data: status, isLoading } = useAdminProgramStatus(filiere);
+  const deleteVersion = useDeleteProgramVersion(filiere);
+
+  const remove = async () => {
+    if (!window.confirm(`Delete the published program for ${filiere}? Students will no longer see any content for this track. This cannot be undone.`)) return;
+    await deleteVersion.mutateAsync();
+  };
 
   return (
     <StudentPanel eyebrow={`Track ${filiere}`} title="Published version" icon={BookOpen} description="Current resource package available to students.">
       {isLoading && <p className="text-sm text-white/40">Loading…</p>}
       {!isLoading && !status && <p className="text-sm text-white/40">No version published yet for {filiere}.</p>}
       {status && (
-        <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-          <div>
-            <dt className="text-xs text-white/40">ZIP</dt>
-            <dd className="truncate text-white">{status.zipOriginalFilename}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-white/40">Files</dt>
-            <dd className="text-white">{status.fileCount}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-white/40">Size</dt>
-            <dd className="text-white">{formatSize(status.totalSizeBytes)}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-white/40">Published</dt>
-            <dd className="text-white">{status.publishedAt ? new Date(status.publishedAt).toLocaleString() : "—"}</dd>
-          </div>
-        </dl>
+        <>
+          <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+            <div>
+              <dt className="text-xs text-white/40">ZIP</dt>
+              <dd className="truncate text-white">{status.zipOriginalFilename}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-white/40">Files</dt>
+              <dd className="text-white">{status.fileCount}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-white/40">Size</dt>
+              <dd className="text-white">{formatSize(status.totalSizeBytes)}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-white/40">Published</dt>
+              <dd className="text-white">{status.publishedAt ? new Date(status.publishedAt).toLocaleString() : "—"}</dd>
+            </div>
+          </dl>
+          {deleteVersion.isError && <p className="mt-3 text-sm text-red-400">{describeProgramError(deleteVersion.error)}</p>}
+          <button
+            onClick={() => void remove()}
+            disabled={deleteVersion.isPending}
+            className="mt-4 flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white/50 transition hover:bg-red-500/10 hover:text-red-400 disabled:opacity-40"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            Delete published program
+          </button>
+        </>
       )}
     </StudentPanel>
   );
@@ -566,5 +596,140 @@ function JobStatusBanner({ job }: { job: ReturnType<typeof useAdminProgramJob>["
     <p className="mt-4 flex items-center gap-2 text-sm text-white/60">
       <Loader2 className="h-4 w-4 animate-spin" /> {job.status === "staging" ? "Uploading…" : "Validating archive…"}
     </p>
+  );
+}
+
+function ProgramFilesUploadCard({ filiere }: { filiere: Filiere }) {
+  const upload = useAdminProgramFilesUpload(filiere);
+  return (
+    <StudentPanel
+      eyebrow={`Track ${filiere}`}
+      title="Add files directly"
+      icon={FilePlus2}
+      description="Add one or more PDFs to the published version without building a ZIP."
+    >
+      <DirectFilesUploadCard upload={upload} describeError={describeProgramError} />
+    </StudentPanel>
+  );
+}
+
+function CodeProgramFilesUploadCard({ codeProgramId }: { codeProgramId: string }) {
+  const upload = useAdminCodeProgramFilesUpload(codeProgramId);
+  return (
+    <div>
+      <p className="text-xs font-semibold uppercase tracking-[0.15em] text-white/40">Add files directly (no ZIP)</p>
+      <div className="mt-2">
+        <DirectFilesUploadCard upload={upload} describeError={describeCodeProgramError} />
+      </div>
+    </div>
+  );
+}
+
+interface DirectFilesUpload {
+  mutateAsync: (args: { subject: string; folderCategory: string | undefined; files: File[] }) => Promise<DirectFilesUploadResult>;
+  isPending: boolean;
+  isError: boolean;
+  error: unknown;
+  progress: number;
+}
+
+function DirectFilesUploadCard({ upload, describeError }: { upload: DirectFilesUpload; describeError: (error: unknown) => string }) {
+  const [subject, setSubject] = useState<string>(SUBJECTS[0]);
+  const [folderCategory, setFolderCategory] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
+  const [dragOver, setDragOver] = useState(false);
+  const [result, setResult] = useState<DirectFilesUploadResult | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const pickFiles = (list: FileList | null) => {
+    if (!list) return;
+    const pdfs = Array.from(list).filter((f) => f.name.toLowerCase().endsWith(".pdf"));
+    setFiles(pdfs);
+    setResult(null);
+  };
+
+  const submit = async () => {
+    if (files.length === 0) return;
+    try {
+      const res = await upload.mutateAsync({ subject, folderCategory: folderCategory || undefined, files });
+      setResult(res);
+      setFiles([]);
+    } catch {
+      // L'erreur est affichée via upload.error ci-dessous.
+    }
+  };
+
+  return (
+    <div>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <select
+          value={subject}
+          onChange={(e) => setSubject(e.target.value)}
+          className="rounded-lg bg-surface-raised px-3 py-2 text-sm text-white outline-none focus:ring-2 focus:ring-accent-lavender/40"
+        >
+          {SUBJECTS.map((s) => (
+            <option key={s} value={s}>
+              {SUBJECT_LABELS[s]}
+            </option>
+          ))}
+        </select>
+        <select
+          value={folderCategory}
+          onChange={(e) => setFolderCategory(e.target.value)}
+          className="rounded-lg bg-surface-raised px-3 py-2 text-sm text-white outline-none focus:ring-2 focus:ring-accent-lavender/40"
+        >
+          <option value="">No folder (loose file)</option>
+          {PROGRAM_FOLDER_ORDER.map((f) => (
+            <option key={f} value={f}>
+              {f}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragOver(true);
+        }}
+        onDragLeave={() => setDragOver(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragOver(false);
+          pickFiles(e.dataTransfer.files);
+        }}
+        onClick={() => inputRef.current?.click()}
+        className={`mt-2 flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed px-6 py-8 text-center transition-colors ${
+          dragOver ? "border-accent-lavender bg-white/5" : "border-white/10"
+        }`}
+      >
+        <FilePlus2 className="h-7 w-7 text-white/40" />
+        <p className="text-sm text-white/70">{files.length > 0 ? `${files.length} file(s) selected` : "Drop one or more PDFs here or click to choose"}</p>
+        <p className="text-xs text-white/40">Added to the currently published version — same name replaces the existing file</p>
+        <input ref={inputRef} type="file" accept=".pdf,application/pdf" multiple className="hidden" onChange={(e) => pickFiles(e.target.files)} />
+      </div>
+
+      <button
+        onClick={() => void submit()}
+        disabled={files.length === 0 || upload.isPending}
+        className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-surface-raised px-3 py-2 text-sm font-medium text-white disabled:opacity-40"
+      >
+        {upload.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+        Add {files.length > 0 ? `${files.length} file(s)` : "files"}
+      </button>
+
+      {upload.isPending && (
+        <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-surface-raised">
+          <div className="h-full bg-accent-lavender transition-all" style={{ width: `${upload.progress}%` }} />
+        </div>
+      )}
+
+      {upload.isError && <p className="mt-3 text-sm text-red-400">{describeError(upload.error)}</p>}
+      {result && (
+        <p className="mt-3 text-sm text-green-400">
+          Added. Version now has {result.fileCount} files ({formatSize(result.totalSizeBytes)}).
+        </p>
+      )}
+    </div>
   );
 }

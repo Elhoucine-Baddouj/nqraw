@@ -85,6 +85,23 @@ export function useAdminCodeProgramUpload(codeProgramId: string) {
   return { ...mutation, progress };
 }
 
+export function useAdminCodeProgramFilesUpload(codeProgramId: string) {
+  const queryClient = useQueryClient();
+  const [progress, setProgress] = useState(0);
+
+  const mutation = useMutation({
+    mutationFn: ({ subject, folderCategory, files }: { subject: string; folderCategory: string | undefined; files: File[] }) => {
+      setProgress(0);
+      return codeProgramApi.uploadFiles(codeProgramId, subject, folderCategory, files, setProgress);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["code-programs", "admin-status", codeProgramId] });
+    },
+  });
+
+  return { ...mutation, progress };
+}
+
 export function describeCodeProgramError(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.body.error.code === "CODE_NOT_FOUND") {
@@ -104,6 +121,9 @@ export function describeCodeProgramError(error: unknown): string {
     }
     if (error.body.error.code === "CONTENT_LENGTH_REQUIRED") {
       return "Upload failed: missing content length.";
+    }
+    if (error.body.error.code === "NO_FILES") {
+      return "Choose at least one file.";
     }
     return error.body.error.message;
   }

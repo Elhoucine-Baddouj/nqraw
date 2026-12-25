@@ -1,12 +1,27 @@
-import { Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, Inject, Injectable, NotFoundException, PayloadTooLargeException } from "@nestjs/common";
 import { pipeline } from "node:stream/promises";
-import { and, desc, eq, max } from "drizzle-orm";
-import { programFiles, programVersions, type ProgramFile, type ProgramVersion } from "@bac/db";
+import { and, desc, eq, max, or } from "drizzle-orm";
+import { auditLog, programFiles, programVersions, type NewProgramFile, type ProgramFile, type ProgramVersion } from "@bac/db";
 import { DATABASE_CONNECTION } from "../../database/database.module";
 import type { Database } from "@bac/db";
 import { STORAGE_PROVIDER, type StorageProvider } from "@bac/storage";
-import { PROGRAM_FOLDER_ORDER, SUBJECT_LABELS, SUBJECTS, programStagingZipKey, type Filiere, type Subject } from "@bac/shared";
+import {
+  FILE_LIMITS,
+  PROGRAM_FOLDER_ORDER,
+  SUBJECT_LABELS,
+  SUBJECTS,
+  programFileStorageKey,
+  programStagingZipKey,
+  type Filiere,
+  type Subject,
+} from "@bac/shared";
 import { SizeLimitEnforcer } from "./size-limit-stream";
+import { isValidPdfBuffer } from "./pdf-buffer-validation";
+
+export interface DirectFileInput {
+  originalName: string;
+  buffer: Buffer;
+}
 
 export interface ProgramCatalogueFileEntry {
   id: string;
@@ -201,5 +216,134 @@ export class ProgramService {
       await this.markVersionFailed(version.id, error instanceof Error ? error.message : "Upload stream failed");
       throw error;
     }
+  }
+
+  /** Supprime le contenu publié (version active + fichiers, en base et en stockage) sans affecter l'historique. */
+  async deleteActiveVersion(filiere: Filiere, adminId: string): Promise<void> {
+    const version = await this.getActiveVersion(filiere);
+    if (!version) {
+      throw new NotFoundException({ error: { code: "PROGRAM_NOT_PUBLISHED", message: "No published program for this filière" } });
+    }
+    const files = await this.db.select({ storageKey: programFiles.storageKey }).from(programFiles).where(eq(programFiles.programVersionId, version.id));
+
+    await this.db.transaction(async (tx) => {
+      await tx.delete(programVersions).where(eq(programVersions.id, version.id));
+      await tx.insert(auditLog).values({
+        actorAdminId: adminId,
+        action: "program.delete",
+        targetType: "program_version",
+        targetId: version.id,
+        metadata: { filiere, fileCount: files.length },
+      });
+    });
+
+    await Promise.all(files.map((file) => this.storage.deleteObject(file.storageKey).catch(() => undefined)));
+  }
+
+  /**
+   * Ajoute un ou plusieurs fichiers directement (sans ZIP) à la version active, qui est créée si
+   * elle n'existe pas encore. Un fichier de même matière + même chemin relatif remplace l'existant.
+   */
+  async addDirectFiles(
+    filiere: Filiere,
+    subject: Subject,
+    folderCategory: string | null,
+    files: DirectFileInput[],
+    adminId: string,
+  ): Promise<{ versionId: string; fileCount: number; totalSizeBytes: number }> {
+    if (files.length === 0) {
+      throw new BadRequestException({ error: { code: "NO_FILES", message: "No files provided" } });
+    }
+    for (const file of files) {
+      if (file.buffer.byteLength > FILE_LIMITS.programZip.maxFileBytes) {
+        throw new PayloadTooLargeException({
+          error: { code: "FILE_TOO_LARGE", message: `${file.originalName} exceeds the per-file size limit` },
+        });
+      }
+      if (!isValidPdfBuffer(file.buffer)) {
+        throw new BadRequestException({ error: { code: "INVALID_PDF", message: `${file.originalName} is not a valid PDF` } });
+      }
+    }
+
+    let version = await this.getActiveVersion(filiere);
+    if (!version) {
+      const versionNumber = await this.nextVersionNumber(filiere);
+      const [created] = await this.db
+        .insert(programVersions)
+        .values({
+          filiere,
+          versionNumber,
+          status: "published",
+          zipOriginalFilename: "(direct file upload)",
+          isActive: true,
+          publishedAt: new Date(),
+          publishedByAdminId: adminId,
+        })
+        .returning();
+      version = created;
+    }
+
+    const existingFiles = await this.db
+      .select({ id: programFiles.id, subject: programFiles.subject, relativePath: programFiles.relativePath, storageKey: programFiles.storageKey })
+      .from(programFiles)
+      .where(eq(programFiles.programVersionId, version.id));
+    const existingByPath = new Map(existingFiles.map((file) => [`${file.subject}|${file.relativePath}`, file]));
+    const replacingCount = files.filter((file) => {
+      const relativePath = folderCategory ? `${folderCategory}/${file.originalName}` : file.originalName;
+      return existingByPath.has(`${subject}|${relativePath}`);
+    }).length;
+    const netNewCount = files.length - replacingCount;
+
+    if (existingFiles.length + netNewCount > FILE_LIMITS.programZip.maxFileCount) {
+      throw new BadRequestException({ error: { code: "TOO_MANY_FILES", message: `This would exceed the ${FILE_LIMITS.programZip.maxFileCount} file limit` } });
+    }
+
+    const newFiles: NewProgramFile[] = [];
+    const toDelete: { id: string; storageKey: string }[] = [];
+    for (const file of files) {
+      const relativePath = folderCategory ? `${folderCategory}/${file.originalName}` : file.originalName;
+      const storageKey = programFileStorageKey(filiere, version.id, subject, relativePath);
+      const existing = existingByPath.get(`${subject}|${relativePath}`);
+      if (existing) {
+        toDelete.push({ id: existing.id, storageKey: existing.storageKey });
+      }
+      await this.storage.putObject({ key: storageKey, body: file.buffer, contentType: "application/pdf" });
+      newFiles.push({
+        programVersionId: version.id,
+        subject,
+        relativePath,
+        folderCategory,
+        storageKey,
+        mimeType: "application/pdf",
+        sizeBytes: file.buffer.byteLength,
+      });
+    }
+
+    await this.db.transaction(async (tx) => {
+      if (toDelete.length > 0) {
+        await tx.delete(programFiles).where(
+          and(
+            eq(programFiles.programVersionId, version!.id),
+            or(...toDelete.map((entry) => eq(programFiles.id, entry.id))),
+          ),
+        );
+      }
+      await tx.insert(programFiles).values(newFiles);
+      await tx.insert(auditLog).values({
+        actorAdminId: adminId,
+        action: "program.files_added",
+        targetType: "program_version",
+        targetId: version!.id,
+        metadata: { filiere, subject, folderCategory, addedCount: newFiles.length },
+      });
+    });
+    await Promise.all(toDelete.map((entry) => this.storage.deleteObject(entry.storageKey).catch(() => undefined)));
+
+    const allFiles = await this.db.select({ sizeBytes: programFiles.sizeBytes }).from(programFiles).where(eq(programFiles.programVersionId, version.id));
+    const fileCount = allFiles.length;
+    const totalSizeBytes = allFiles.reduce((sum, file) => sum + file.sizeBytes, 0);
+    await this.db.update(programVersions).set({ fileCount, totalSizeBytes }).where(eq(programVersions.id, version.id));
+
+    return { versionId: version.id, fileCount, totalSizeBytes };
   }
 }
