@@ -5,6 +5,7 @@ import { useNotesStore } from "../notes/notesStore";
 import { useCanvasStore } from "../canvas/canvasStore";
 import { useFocusStore } from "../focus/focusStore";
 import { usePdfProgressStore } from "../program/pdfProgressStore";
+import { usePdfAnnotationStore } from "../program/pdfAnnotationStore";
 import { dedupeAssistantHistory, useAssistantHistoryStore } from "../assistant/assistantHistoryStore";
 import { useStudyTimeStore } from "../stats/studyTimeStore";
 
@@ -26,6 +27,7 @@ export function useScopeLocalStoresToStudent(studentId: string | undefined): voi
     void useCanvasStore.persist.rehydrate();
     void useFocusStore.persist.rehydrate();
     void usePdfProgressStore.persist.rehydrate();
+    void usePdfAnnotationStore.persist.rehydrate();
     void useAssistantHistoryStore.persist.rehydrate().then(dedupeAssistantHistory);
     void useStudyTimeStore.persist.rehydrate();
   }, [studentId]);

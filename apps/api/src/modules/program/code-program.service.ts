@@ -37,6 +37,8 @@ export interface CodeProgramSummary {
   id: string;
   code: string;
   label: string;
+  teacherName: string | null;
+  teacherEmail: string | null;
   createdAt: string;
 }
 
@@ -64,17 +66,77 @@ export class CodeProgramService {
 
   async listAll(): Promise<CodeProgramSummary[]> {
     const rows = await this.db.select().from(codePrograms).orderBy(desc(codePrograms.createdAt));
-    return rows.map((row) => ({ id: row.id, code: row.code, label: row.label, createdAt: row.createdAt.toISOString() }));
+    return rows.map((row) => this.toSummary(row));
   }
 
-  async createCodeProgram(code: string, label: string): Promise<CodeProgramSummary> {
+  private toSummary(row: CodeProgram): CodeProgramSummary {
+    return {
+      id: row.id,
+      code: row.code,
+      label: row.label,
+      teacherName: row.teacherName,
+      teacherEmail: row.teacherEmail,
+      createdAt: row.createdAt.toISOString(),
+    };
+  }
+
+  async createCodeProgram(code: string, label: string, teacherName: string, teacherEmail: string): Promise<CodeProgramSummary> {
     const normalized = normalizeCode(code);
     const existing = await this.findByCode(normalized);
     if (existing) {
       throw new NotFoundException({ error: { code: "CODE_ALREADY_EXISTS", message: "This code is already in use" } });
     }
-    const [row] = await this.db.insert(codePrograms).values({ code: normalized, label }).returning();
-    return { id: row.id, code: row.code, label: row.label, createdAt: row.createdAt.toISOString() };
+    const [row] = await this.db.insert(codePrograms).values({ code: normalized, label, teacherName, teacherEmail }).returning();
+    return this.toSummary(row);
+  }
+
+  async updateCodeProgram(
+    codeProgramId: string,
+    patch: { code?: string; label?: string; teacherName?: string; teacherEmail?: string },
+  ): Promise<CodeProgramSummary> {
+    const [current] = await this.db.select().from(codePrograms).where(eq(codePrograms.id, codeProgramId)).limit(1);
+    if (!current) {
+      throw new NotFoundException({ error: { code: "CODE_PROGRAM_NOT_FOUND", message: "No such code program" } });
+    }
+
+    const nextValues: Partial<typeof codePrograms.$inferInsert> = {};
+    if (patch.code !== undefined) {
+      const normalized = normalizeCode(patch.code);
+      if (normalized !== current.code) {
+        const existing = await this.findByCode(normalized);
+        if (existing) {
+          throw new NotFoundException({ error: { code: "CODE_ALREADY_EXISTS", message: "This code is already in use" } });
+        }
+      }
+      nextValues.code = normalized;
+    }
+    if (patch.label !== undefined) nextValues.label = patch.label;
+    if (patch.teacherName !== undefined) nextValues.teacherName = patch.teacherName;
+    if (patch.teacherEmail !== undefined) nextValues.teacherEmail = patch.teacherEmail;
+
+    if (Object.keys(nextValues).length === 0) {
+      return this.toSummary(current);
+    }
+
+    const [row] = await this.db.update(codePrograms).set(nextValues).where(eq(codePrograms.id, codeProgramId)).returning();
+    return this.toSummary(row);
+  }
+
+  async deleteCodeProgram(codeProgramId: string): Promise<void> {
+    const [current] = await this.db.select().from(codePrograms).where(eq(codePrograms.id, codeProgramId)).limit(1);
+    if (!current) {
+      throw new NotFoundException({ error: { code: "CODE_PROGRAM_NOT_FOUND", message: "No such code program" } });
+    }
+
+    const files = await this.db
+      .select({ storageKey: codeProgramFiles.storageKey })
+      .from(codeProgramFiles)
+      .innerJoin(codeProgramVersions, eq(codeProgramFiles.codeProgramVersionId, codeProgramVersions.id))
+      .where(eq(codeProgramVersions.codeProgramId, codeProgramId));
+
+    await this.db.delete(codePrograms).where(eq(codePrograms.id, codeProgramId));
+
+    await Promise.all(files.map((file) => this.storage.deleteObject(file.storageKey).catch(() => undefined)));
   }
 
   async getActiveVersion(codeProgramId: string): Promise<CodeProgramVersion | undefined> {

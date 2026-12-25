@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
-import { BookOpen, CheckCircle2, KeyRound, Loader2, UploadCloud, XCircle } from "lucide-react";
+import { BookOpen, CheckCircle2, KeyRound, Loader2, Pencil, Trash2, UploadCloud, XCircle } from "lucide-react";
 import { FILIERES, type Filiere } from "@bac/shared";
 import { useAdminMe, useAdminLogout } from "../auth/useAuth";
 import { useAdminProgramJob, useAdminProgramStatus, useAdminProgramUpload, describeProgramError } from "../program/useProgram";
+import type { CodeProgramSummary } from "../program/codeProgramApi";
 import {
   useAdminCodePrograms,
   useCreateCodeProgram,
+  useUpdateCodeProgram,
+  useDeleteCodeProgram,
   useAdminCodeProgramStatus,
   useAdminCodeProgramJob,
   useAdminCodeProgramUpload,
@@ -73,21 +76,39 @@ export function AdminProgramPage() {
 function CodeProgramsPanel() {
   const { data: codePrograms, isLoading } = useAdminCodePrograms();
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [newCode, setNewCode] = useState("");
   const [newLabel, setNewLabel] = useState("");
+  const [newTeacherName, setNewTeacherName] = useState("");
+  const [newTeacherEmail, setNewTeacherEmail] = useState("");
   const createCodeProgram = useCreateCodeProgram();
+  const deleteCodeProgram = useDeleteCodeProgram();
 
   const submitCreate = async (event: FormEvent) => {
     event.preventDefault();
-    if (!newCode.trim() || !newLabel.trim()) return;
+    if (!newCode.trim() || !newLabel.trim() || !newTeacherName.trim() || !newTeacherEmail.trim()) return;
     try {
-      const created = await createCodeProgram.mutateAsync({ code: newCode.trim(), label: newLabel.trim() });
+      const created = await createCodeProgram.mutateAsync({
+        code: newCode.trim(),
+        label: newLabel.trim(),
+        teacherName: newTeacherName.trim(),
+        teacherEmail: newTeacherEmail.trim(),
+      });
       setSelectedId(created.id);
       setNewCode("");
       setNewLabel("");
+      setNewTeacherName("");
+      setNewTeacherEmail("");
     } catch {
       // L'erreur est affichée via createCodeProgram.error ci-dessous.
     }
+  };
+
+  const removeCodeProgram = async (codeProgramId: string) => {
+    if (!window.confirm("Delete this code? Students will no longer be able to unlock its program. This cannot be undone.")) return;
+    await deleteCodeProgram.mutateAsync(codeProgramId);
+    if (selectedId === codeProgramId) setSelectedId(null);
+    if (editingId === codeProgramId) setEditingId(null);
   };
 
   const selected = codePrograms?.find((entry) => entry.id === selectedId) ?? null;
@@ -99,43 +120,58 @@ function CodeProgramsPanel() {
       icon={KeyRound}
       description="Create a code and publish a dedicated ZIP that students unlock by entering it on the Program page, independent of their track."
     >
-      <form onSubmit={submitCreate} className="flex flex-col gap-2 sm:flex-row">
+      <form onSubmit={submitCreate} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <input
           value={newCode}
           onChange={(e) => setNewCode(e.target.value)}
           placeholder="Code (e.g. BONUS2027)"
-          className="flex-1 rounded-lg bg-surface-raised px-3 py-2 text-sm text-white outline-none focus:ring-2 focus:ring-accent-lavender/40"
+          className="rounded-lg bg-surface-raised px-3 py-2 text-sm text-white outline-none focus:ring-2 focus:ring-accent-lavender/40"
         />
         <input
           value={newLabel}
           onChange={(e) => setNewLabel(e.target.value)}
           placeholder="Label shown to students"
-          className="flex-1 rounded-lg bg-surface-raised px-3 py-2 text-sm text-white outline-none focus:ring-2 focus:ring-accent-lavender/40"
+          className="rounded-lg bg-surface-raised px-3 py-2 text-sm text-white outline-none focus:ring-2 focus:ring-accent-lavender/40"
+        />
+        <input
+          value={newTeacherName}
+          onChange={(e) => setNewTeacherName(e.target.value)}
+          placeholder="Teacher name"
+          className="rounded-lg bg-surface-raised px-3 py-2 text-sm text-white outline-none focus:ring-2 focus:ring-accent-lavender/40"
+        />
+        <input
+          value={newTeacherEmail}
+          onChange={(e) => setNewTeacherEmail(e.target.value)}
+          type="email"
+          placeholder="Teacher email"
+          className="rounded-lg bg-surface-raised px-3 py-2 text-sm text-white outline-none focus:ring-2 focus:ring-accent-lavender/40"
         />
         <button
           type="submit"
-          disabled={!newCode.trim() || !newLabel.trim() || createCodeProgram.isPending}
-          className="shrink-0 rounded-lg bg-accent-lavender-strong px-3 py-2 text-sm font-medium text-background disabled:opacity-40"
+          disabled={!newCode.trim() || !newLabel.trim() || !newTeacherName.trim() || !newTeacherEmail.trim() || createCodeProgram.isPending}
+          className="shrink-0 rounded-lg bg-accent-lavender-strong px-3 py-2 text-sm font-medium text-background disabled:opacity-40 sm:col-span-2"
         >
           Create
         </button>
       </form>
       {createCodeProgram.isError && <p className="mt-2 text-sm text-red-400">{describeCodeProgramError(createCodeProgram.error)}</p>}
+      {deleteCodeProgram.isError && <p className="mt-2 text-sm text-red-400">{describeCodeProgramError(deleteCodeProgram.error)}</p>}
 
-      <div className="mt-4 space-y-1.5">
+      <div className="mt-4 space-y-2">
         {isLoading && <p className="text-sm text-white/40">Loading…</p>}
         {codePrograms && codePrograms.length === 0 && <p className="text-sm text-white/40">No code programs yet.</p>}
         {codePrograms?.map((entry) => (
-          <button
+          <CodeProgramListItem
             key={entry.id}
-            onClick={() => setSelectedId(entry.id)}
-            className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm transition ${
-              selectedId === entry.id ? "bg-accent-lavender/15 text-white" : "bg-surface text-white/70 hover:text-white"
-            }`}
-          >
-            <span className="truncate">{entry.label}</span>
-            <span className="shrink-0 rounded-full bg-black/30 px-2 py-0.5 text-[10px] font-semibold text-violet-300">{entry.code}</span>
-          </button>
+            entry={entry}
+            selected={selectedId === entry.id}
+            editing={editingId === entry.id}
+            onSelect={() => setSelectedId(entry.id)}
+            onStartEdit={() => setEditingId(entry.id)}
+            onStopEdit={() => setEditingId(null)}
+            onDelete={() => void removeCodeProgram(entry.id)}
+            deleting={deleteCodeProgram.isPending && deleteCodeProgram.variables === entry.id}
+          />
         ))}
       </div>
 
@@ -146,6 +182,134 @@ function CodeProgramsPanel() {
         </div>
       )}
     </StudentPanel>
+  );
+}
+
+function CodeProgramListItem({
+  entry,
+  selected,
+  editing,
+  onSelect,
+  onStartEdit,
+  onStopEdit,
+  onDelete,
+  deleting,
+}: {
+  entry: CodeProgramSummary;
+  selected: boolean;
+  editing: boolean;
+  onSelect: () => void;
+  onStartEdit: () => void;
+  onStopEdit: () => void;
+  onDelete: () => void;
+  deleting: boolean;
+}) {
+  const updateCodeProgram = useUpdateCodeProgram();
+  const [code, setCode] = useState(entry.code);
+  const [label, setLabel] = useState(entry.label);
+  const [teacherName, setTeacherName] = useState(entry.teacherName ?? "");
+  const [teacherEmail, setTeacherEmail] = useState(entry.teacherEmail ?? "");
+
+  useEffect(() => {
+    if (editing) {
+      setCode(entry.code);
+      setLabel(entry.label);
+      setTeacherName(entry.teacherName ?? "");
+      setTeacherEmail(entry.teacherEmail ?? "");
+    }
+  }, [editing, entry]);
+
+  const submitEdit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!code.trim() || !label.trim() || !teacherName.trim() || !teacherEmail.trim()) return;
+    try {
+      await updateCodeProgram.mutateAsync({
+        codeProgramId: entry.id,
+        patch: { code: code.trim(), label: label.trim(), teacherName: teacherName.trim(), teacherEmail: teacherEmail.trim() },
+      });
+      onStopEdit();
+    } catch {
+      // L'erreur est affichée via updateCodeProgram.error ci-dessous.
+    }
+  };
+
+  if (editing) {
+    return (
+      <form onSubmit={submitEdit} className="space-y-2 rounded-lg bg-surface px-3 py-3">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <input
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            placeholder="Code"
+            className="rounded-lg bg-surface-raised px-3 py-2 text-sm text-white outline-none focus:ring-2 focus:ring-accent-lavender/40"
+          />
+          <input
+            value={label}
+            onChange={(e) => setLabel(e.target.value)}
+            placeholder="Label"
+            className="rounded-lg bg-surface-raised px-3 py-2 text-sm text-white outline-none focus:ring-2 focus:ring-accent-lavender/40"
+          />
+          <input
+            value={teacherName}
+            onChange={(e) => setTeacherName(e.target.value)}
+            placeholder="Teacher name"
+            className="rounded-lg bg-surface-raised px-3 py-2 text-sm text-white outline-none focus:ring-2 focus:ring-accent-lavender/40"
+          />
+          <input
+            value={teacherEmail}
+            onChange={(e) => setTeacherEmail(e.target.value)}
+            type="email"
+            placeholder="Teacher email"
+            className="rounded-lg bg-surface-raised px-3 py-2 text-sm text-white outline-none focus:ring-2 focus:ring-accent-lavender/40"
+          />
+        </div>
+        {updateCodeProgram.isError && <p className="text-sm text-red-400">{describeCodeProgramError(updateCodeProgram.error)}</p>}
+        <div className="flex items-center gap-2">
+          <button
+            type="submit"
+            disabled={updateCodeProgram.isPending}
+            className="rounded-lg bg-accent-lavender-strong px-3 py-1.5 text-sm font-medium text-background disabled:opacity-40"
+          >
+            Save
+          </button>
+          <button type="button" onClick={onStopEdit} className="rounded-lg bg-surface-raised px-3 py-1.5 text-sm text-white/70 hover:text-white">
+            Cancel
+          </button>
+        </div>
+      </form>
+    );
+  }
+
+  return (
+    <div
+      className={`flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm transition ${
+        selected ? "bg-accent-lavender/15 text-white" : "bg-surface text-white/70"
+      }`}
+    >
+      <button onClick={onSelect} className="min-w-0 flex-1 text-left">
+        <span className="flex items-center gap-2">
+          <span className="truncate font-medium">{entry.label}</span>
+          <span className="shrink-0 rounded-full bg-black/30 px-2 py-0.5 text-[10px] font-semibold text-violet-300">{entry.code}</span>
+        </span>
+        <span className="mt-0.5 block truncate text-xs text-white/40">
+          {entry.teacherName ?? "No teacher set"}
+          {entry.teacherEmail ? ` · ${entry.teacherEmail}` : ""}
+        </span>
+      </button>
+      <div className="flex shrink-0 items-center gap-1">
+        <button onClick={onStartEdit} title="Edit" className="rounded-lg p-1.5 text-white/50 hover:bg-white/10 hover:text-white">
+          <Pencil className="h-3.5 w-3.5" />
+        </button>
+        <button
+          onClick={onDelete}
+          disabled={deleting}
+          title="Delete"
+          className="rounded-lg p-1.5 text-white/50 hover:bg-red-500/10 hover:text-red-400 disabled:opacity-40"
+        >
+          <Trash2 className="h-3.5 w-3.5" />
+        </button>
+      </div>
+    </div>
   );
 }
 

@@ -33,7 +33,13 @@ export {
   pdfLibraryItemStorageKey,
 } from "./storage-keys";
 
-export { codeProgramCodeSchema, codeProgramCreateSchema, type CodeProgramCreateInput } from "./schemas/code-program.schema";
+export {
+  codeProgramCodeSchema,
+  codeProgramCreateSchema,
+  codeProgramUpdateSchema,
+  type CodeProgramCreateInput,
+  type CodeProgramUpdateInput,
+} from "./schemas/code-program.schema";
 
 export {
   studentSpaceFolderCreateSchema,

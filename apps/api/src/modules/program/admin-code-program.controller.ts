@@ -2,10 +2,12 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   NotFoundException,
   Param,
+  Patch,
   PayloadTooLargeException,
   Post,
   Req,
@@ -13,7 +15,13 @@ import {
   UsePipes,
 } from "@nestjs/common";
 import type { Request } from "express";
-import { FILE_LIMITS, codeProgramCreateSchema, type CodeProgramCreateInput } from "@bac/shared";
+import {
+  FILE_LIMITS,
+  codeProgramCreateSchema,
+  codeProgramUpdateSchema,
+  type CodeProgramCreateInput,
+  type CodeProgramUpdateInput,
+} from "@bac/shared";
 import { ZodValidationPipe } from "../../common/pipes/zod-validation.pipe";
 import { AdminAuthGuard } from "../auth/guards/admin-auth.guard";
 import { CurrentAdminId } from "../auth/decorators/current-admin.decorator";
@@ -37,7 +45,19 @@ export class AdminCodeProgramController {
   @Post()
   @UsePipes(new ZodValidationPipe(codeProgramCreateSchema))
   async create(@Body() body: CodeProgramCreateInput) {
-    return this.codeProgramService.createCodeProgram(body.code, body.label);
+    return this.codeProgramService.createCodeProgram(body.code, body.label, body.teacherName, body.teacherEmail);
+  }
+
+  @Patch(":codeProgramId")
+  @UsePipes(new ZodValidationPipe(codeProgramUpdateSchema))
+  async update(@Param("codeProgramId") codeProgramId: string, @Body() body: CodeProgramUpdateInput) {
+    return this.codeProgramService.updateCodeProgram(codeProgramId, body);
+  }
+
+  @Delete(":codeProgramId")
+  @HttpCode(204)
+  async remove(@Param("codeProgramId") codeProgramId: string) {
+    await this.codeProgramService.deleteCodeProgram(codeProgramId);
   }
 
   @Get(":codeProgramId/status")

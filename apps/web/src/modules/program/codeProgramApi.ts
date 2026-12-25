@@ -22,7 +22,23 @@ export interface CodeProgramSummary {
   id: string;
   code: string;
   label: string;
+  teacherName: string | null;
+  teacherEmail: string | null;
   createdAt: string;
+}
+
+export interface CodeProgramCreatePayload {
+  code: string;
+  label: string;
+  teacherName: string;
+  teacherEmail: string;
+}
+
+export interface CodeProgramUpdatePayload {
+  code?: string;
+  label?: string;
+  teacherName?: string;
+  teacherEmail?: string;
 }
 
 export type { ProgramFileEntry, ProgramFolder };
@@ -72,7 +88,10 @@ function uploadZipRaw(codeProgramId: string, file: File, onProgress?: (percent: 
 export const codeProgramApi = {
   redeem: (code: string) => apiClient.get<CodeProgramCatalogue>(`/code-programs/${encodeURIComponent(code)}`),
   listAdmin: () => apiClient.get<CodeProgramSummary[]>("/admin/code-programs"),
-  create: (code: string, label: string) => apiClient.post<CodeProgramSummary>("/admin/code-programs", { code, label }),
+  create: (payload: CodeProgramCreatePayload) => apiClient.post<CodeProgramSummary>("/admin/code-programs", payload),
+  update: (codeProgramId: string, payload: CodeProgramUpdatePayload) =>
+    apiClient.patch<CodeProgramSummary>(`/admin/code-programs/${codeProgramId}`, payload),
+  remove: (codeProgramId: string) => apiClient.delete<void>(`/admin/code-programs/${codeProgramId}`),
   getAdminStatus: (codeProgramId: string) => apiClient.get<CodeProgramStatus | null>(`/admin/code-programs/${codeProgramId}/status`),
   getJobStatus: (jobId: string) => apiClient.get<CodeProgramJobStatus>(`/admin/code-programs/jobs/${jobId}`),
   uploadZip: uploadZipRaw,

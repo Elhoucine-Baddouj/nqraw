@@ -227,14 +227,7 @@ export function HomePage() {
             <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-violet-300/75">{t("home.today")}</p>
             <h2 id="pulse-heading" className="mt-1 text-xl font-semibold tracking-tight text-white">{t("home.studyPulse")}</h2>
           </div>
-          <div className="flex items-center gap-2">
-            <div className="home-countdown-badge flex items-center gap-2 rounded-xl px-3 py-2" aria-label={t("home.daysRemaining")} title={t("home.untilJune2027")}>
-              <Clock3 className="h-4 w-4 text-violet-300" aria-hidden="true" />
-              <span className="text-sm font-bold tabular-nums text-white">{formattedDays}</span>
-              <span className="text-[10px] text-white/50">{t("home.days")}</span>
-            </div>
-            <button onClick={() => navigate("/planner")} className="inline-flex items-center gap-1 rounded-lg px-2 py-2 text-[10px] font-semibold text-white/65 transition hover:bg-white/[0.04] hover:text-white">{t("home.openPlanner")} <ArrowRight className="h-3.5 w-3.5 text-violet-300" /></button>
-          </div>
+          <button onClick={() => navigate("/planner")} className="inline-flex items-center gap-1 rounded-lg px-2 py-2 text-[10px] font-semibold text-white/65 transition hover:bg-white/[0.04] hover:text-white">{t("home.openPlanner")} <ArrowRight className="h-3.5 w-3.5 text-violet-300" /></button>
         </div>
 
         <button onClick={() => navigate("/planner")} className="home-today-card flex w-full items-center gap-3 rounded-[20px] p-4 text-left transition sm:p-5">

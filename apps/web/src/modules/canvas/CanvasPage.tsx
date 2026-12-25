@@ -1,25 +1,67 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { Download, Palette, Trash2 } from "lucide-react";
+import { Download, Eraser, ImagePlus, Pencil, Palette, Trash2 } from "lucide-react";
 import { useCanvasStore } from "./canvasStore";
 import { StudentPageHeader } from "../student-shell/StudentPageHeader";
 
 const CANVAS_BACKGROUND = "#ffffff";
 
+type Tool = "pen" | "eraser";
+
 export function CanvasPage() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const colorInputRef = useRef<HTMLInputElement | null>(null);
+  const imageInputRef = useRef<HTMLInputElement | null>(null);
   const drawing = useRef(false);
+  const sizeRef = useRef({ width: 0, height: 0 });
   const [color, setColor] = useState("#111111");
   const [lineWidth, setLineWidth] = useState(4);
+  const [tool, setTool] = useState<Tool>("pen");
   const { snapshots, addSnapshot, removeSnapshot } = useCanvasStore();
 
+  // Taille interne du canvas = taille CSS réelle × devicePixelRatio, avec le contexte mis à l'échelle
+  // en conséquence : les coordonnées pointeur (en pixels CSS) correspondent alors directement aux
+  // coordonnées de dessin, sans quoi un tracé apparaissait décalé/déformé dès que la taille affichée
+  // différait de la résolution fixe du canvas (bug signalé : le trait n'apparaît pas là où on dessine).
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    ctx.fillStyle = CANVAS_BACKGROUND;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    const container = containerRef.current;
+    if (!canvas || !container) return;
+
+    const applySize = (cssWidth: number, cssHeight: number) => {
+      const ctx = canvas.getContext("2d");
+      if (!ctx || cssWidth <= 0 || cssHeight <= 0) return;
+      const dpr = window.devicePixelRatio || 1;
+      const previous = sizeRef.current.width > 0 ? canvas.toDataURL("image/png") : null;
+
+      canvas.width = Math.round(cssWidth * dpr);
+      canvas.height = Math.round(cssHeight * dpr);
+      canvas.style.width = `${cssWidth}px`;
+      canvas.style.height = `${cssHeight}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = CANVAS_BACKGROUND;
+      ctx.fillRect(0, 0, cssWidth, cssHeight);
+
+      if (previous) {
+        const img = new Image();
+        img.onload = () => ctx.drawImage(img, 0, 0, cssWidth, cssHeight);
+        img.src = previous;
+      }
+
+      sizeRef.current = { width: cssWidth, height: cssHeight };
+    };
+
+    applySize(container.clientWidth, container.clientHeight);
+
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (!entry) return;
+      const { width, height } = entry.contentRect;
+      if (Math.abs(width - sizeRef.current.width) < 1 && Math.abs(height - sizeRef.current.height) < 1) return;
+      applySize(width, height);
+    });
+    observer.observe(container);
+    return () => observer.disconnect();
   }, []);
 
   const getPos = (event: ReactPointerEvent<HTMLCanvasElement>) => {
@@ -40,7 +82,7 @@ export function CanvasPage() {
     const ctx = canvasRef.current?.getContext("2d");
     if (!ctx) return;
     const { x, y } = getPos(event);
-    ctx.strokeStyle = color;
+    ctx.strokeStyle = tool === "eraser" ? CANVAS_BACKGROUND : color;
     ctx.lineWidth = lineWidth;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
@@ -57,7 +99,7 @@ export function CanvasPage() {
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
     ctx.fillStyle = CANVAS_BACKGROUND;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillRect(0, 0, sizeRef.current.width, sizeRef.current.height);
   };
 
   const save = () => {
@@ -73,16 +115,57 @@ export function CanvasPage() {
     link.click();
   };
 
+  const insertImageFile = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = canvasRef.current;
+        const ctx = canvas?.getContext("2d");
+        if (!canvas || !ctx) return;
+        const { width: cssWidth, height: cssHeight } = sizeRef.current;
+        const maxWidth = cssWidth * 0.8;
+        const maxHeight = cssHeight * 0.8;
+        const scale = Math.min(maxWidth / img.width, maxHeight / img.height, 1);
+        const drawWidth = img.width * scale;
+        const drawHeight = img.height * scale;
+        ctx.drawImage(img, (cssWidth - drawWidth) / 2, (cssHeight - drawHeight) / 2, drawWidth, drawHeight);
+      };
+      img.src = reader.result as string;
+    };
+    reader.readAsDataURL(file);
+  };
+
   return (
     <div className="space-y-3.5">
       <StudentPageHeader eyebrow="Think visually" title="Canvas" action={<button onClick={clear} className="text-[10px] font-semibold text-white/80 hover:text-violet-300">Clear</button>} />
       <section className="rounded-[18px] border border-white/[0.16] bg-[#090909] p-3.5 sm:p-4" aria-label="Drawing canvas and tools">
         <div className="mb-3 flex flex-wrap items-center gap-3 sm:gap-4">
+          <div className="flex items-center gap-1 rounded-xl bg-[#101010] p-1">
+            <button
+              onClick={() => setTool("pen")}
+              aria-pressed={tool === "pen"}
+              aria-label="Pen tool"
+              className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[9px] font-semibold transition ${tool === "pen" ? "bg-[#252525] text-white" : "text-white/45 hover:text-white/80"}`}
+            >
+              <Pencil className="h-3.5 w-3.5" />Pen
+            </button>
+            <button
+              onClick={() => setTool("eraser")}
+              aria-pressed={tool === "eraser"}
+              aria-label="Eraser tool"
+              className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[9px] font-semibold transition ${tool === "eraser" ? "bg-[#252525] text-white" : "text-white/45 hover:text-white/80"}`}
+            >
+              <Eraser className="h-3.5 w-3.5" />Eraser
+            </button>
+          </div>
+
           <div className="flex items-center gap-2">
             <span className="text-[9px] font-semibold text-white/60">Ink</span>
             <button
               onClick={() => colorInputRef.current?.click()}
-              className="h-8 w-8 rounded-lg border border-white/[0.14] shadow-inner"
+              disabled={tool === "eraser"}
+              className="h-8 w-8 rounded-lg border border-white/[0.14] shadow-inner disabled:opacity-30"
               style={{ backgroundColor: color }}
               aria-label="Choose ink color"
             />
@@ -96,17 +179,35 @@ export function CanvasPage() {
           </div>
 
           <label className="flex items-center gap-2 text-[9px] font-semibold text-white/60">
-            Brush
+            {tool === "eraser" ? "Eraser size" : "Brush"}
             <input
               type="range"
               min={1}
-              max={20}
+              max={40}
               value={lineWidth}
               onChange={(e) => setLineWidth(Number(e.target.value))}
             />
           </label>
 
           <div className="ml-auto flex flex-wrap gap-2">
+            <button
+              onClick={() => imageInputRef.current?.click()}
+              className="flex items-center gap-1.5 rounded-xl border border-white/[0.14] bg-[#202020] px-3.5 py-2.5 text-[10px] font-semibold text-white hover:bg-[#292929]"
+            >
+              <ImagePlus className="h-4 w-4" />
+              Insert image
+            </button>
+            <input
+              ref={imageInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) insertImageFile(file);
+                e.target.value = "";
+              }}
+            />
             <button onClick={clear} className="rounded-xl border border-white/[0.14] bg-[#202020] px-3.5 py-2.5 text-[10px] font-semibold text-white hover:bg-[#292929]">
               Clear canvas
             </button>
@@ -123,17 +224,17 @@ export function CanvasPage() {
           </div>
         </div>
 
-        <canvas
-          ref={canvasRef}
-          width={1200}
-          height={520}
-          className="h-[min(52vw,410px)] min-h-[230px] w-full cursor-crosshair rounded-xl touch-none sm:min-h-[320px]"
-          style={{ backgroundColor: CANVAS_BACKGROUND }}
-          onPointerDown={startDraw}
-          onPointerMove={draw}
-          onPointerUp={stopDraw}
-          onPointerLeave={stopDraw}
-        />
+        <div ref={containerRef} className="h-[72vh] min-h-[480px] max-h-[860px] w-full overflow-hidden rounded-xl">
+          <canvas
+            ref={canvasRef}
+            className="block h-full w-full cursor-crosshair touch-none"
+            style={{ backgroundColor: CANVAS_BACKGROUND }}
+            onPointerDown={startDraw}
+            onPointerMove={draw}
+            onPointerUp={stopDraw}
+            onPointerLeave={stopDraw}
+          />
+        </div>
       </section>
 
       <section aria-labelledby="saved-canvases-heading">

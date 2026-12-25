@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
-import { ChevronLeft, ChevronRight, Minus, Play, Plus, Square, Star, Timer, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Eraser, Highlighter, Minus, PenLine, Play, Plus, Square, Star, Timer, Trash2, X } from "lucide-react";
 import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from "pdfjs-dist";
 import { SUBJECTS, type Subject } from "@bac/shared";
 import { getPdfJs } from "./pdfjsSetup";
 import { programFileUrl } from "./api";
 import { codeProgramFileUrl } from "./codeProgramApi";
 import { usePdfProgressStore } from "./pdfProgressStore";
+import { usePdfAnnotationStore, renderAnnotationStrokes, type AnnotationTool, type AnnotationStroke } from "./pdfAnnotationStore";
 import { playFocusAlarm, useFocusStore } from "../focus/focusStore";
 import { useSubjectTimeTracker } from "../stats/useStudyTimeTracking";
 
@@ -21,6 +22,11 @@ const DOUBLE_TAP_MS = 320;
 const DOUBLE_TAP_DIST_PX = 28;
 const FOCUS_MINUTE_OPTIONS = [15, 25, 45, 60];
 const DEFAULT_FOCUS_MINUTES = 25;
+const ANNOTATION_COLORS = ["#ef4444", "#2563eb", "#16a34a", "#111827"];
+const HIGHLIGHTER_COLORS = ["rgba(250,204,21,0.4)", "rgba(74,222,128,0.4)", "rgba(96,165,250,0.4)", "rgba(244,114,182,0.4)"];
+const PEN_WIDTH_FRACTION = 0.0028;
+const HIGHLIGHTER_WIDTH_FRACTION = 0.016;
+const ERASER_WIDTH_FRACTION = 0.028;
 
 function formatCountdown(ms: number): string {
   const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
@@ -53,6 +59,52 @@ function scrollToKeepAnchor(container: HTMLDivElement, anchor: Point, natural: P
   container.scrollTop = Math.max(0, natural.y * nextZoom - (anchor.y - rect.top));
 }
 
+/**
+ * Crée (si besoin) et redimensionne le calque d'annotation d'une page, puis le redessine
+ * entièrement à partir des traits stockés — ne touche jamais au canvas de rendu pdf.js voisin.
+ */
+function resizeAndRedrawAnnotationCanvas(
+  shell: HTMLElement,
+  page: number,
+  meta: { width: number; height: number },
+  zoom: number,
+  fileId: string | undefined,
+  annotateActive: boolean,
+  onCreated: (canvas: HTMLCanvasElement, page: number) => void,
+): void {
+  const cssWidth = meta.width * zoom;
+  const cssHeight = meta.height * zoom;
+  let canvas = shell.querySelector<HTMLCanvasElement>(".annot-canvas");
+  if (!canvas) {
+    canvas = document.createElement("canvas");
+    canvas.className = "annot-canvas";
+    canvas.style.position = "absolute";
+    canvas.style.left = "0";
+    canvas.style.top = "0";
+    canvas.style.zIndex = "1";
+    canvas.dataset.page = String(page);
+    shell.appendChild(canvas);
+    onCreated(canvas, page);
+  }
+  canvas.style.width = `${cssWidth}px`;
+  canvas.style.height = `${cssHeight}px`;
+  canvas.style.pointerEvents = annotateActive ? "auto" : "none";
+  canvas.style.touchAction = annotateActive ? "none" : "auto";
+
+  const dpr = Math.min(Math.max(window.devicePixelRatio || 1, 1), 2.5);
+  const targetWidth = Math.max(1, Math.round(cssWidth * dpr));
+  const targetHeight = Math.max(1, Math.round(cssHeight * dpr));
+  if (canvas.width !== targetWidth || canvas.height !== targetHeight) {
+    canvas.width = targetWidth;
+    canvas.height = targetHeight;
+  }
+  const ctx = canvas.getContext("2d");
+  if (!ctx || !fileId) return;
+  const strokes = usePdfAnnotationStore.getState().strokesByFile[fileId] ?? [];
+  const pageStrokes = strokes.filter((s) => s.page === page);
+  renderAnnotationStrokes(ctx, pageStrokes, meta.width, meta.height, zoom * dpr);
+}
+
 export function PdfViewerPage() {
   const { fileId } = useParams<{ fileId: string }>();
   const [searchParams] = useSearchParams();
@@ -79,6 +131,8 @@ export function PdfViewerPage() {
   const lastTapRef = useRef<{ time: number; x: number; y: number } | null>(null);
   const persistFrameRef = useRef<number | null>(null);
   const zoomRenderTimeoutRef = useRef<number | null>(null);
+  const fileIdRef = useRef(fileId);
+  fileIdRef.current = fileId;
 
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [numPages, setNumPages] = useState(0);
@@ -91,7 +145,20 @@ export function PdfViewerPage() {
   const [customFocusMinutes, setCustomFocusMinutes] = useState("");
   const [focusNow, setFocusNow] = useState(() => Date.now());
   const focusAlarmFiredForRef = useRef<number | null>(null);
+  const [annotateMode, setAnnotateMode] = useState(false);
+  const [tool, setTool] = useState<AnnotationTool>("pen");
+  const [inkColor, setInkColor] = useState<string>(ANNOTATION_COLORS[0]!);
+  const [highlighterColor, setHighlighterColor] = useState<string>(HIGHLIGHTER_COLORS[0]!);
+  const annotateModeRef = useRef(false);
+  const toolRef = useRef<AnnotationTool>("pen");
+  const inkColorRef = useRef<string>(ANNOTATION_COLORS[0]!);
+  const highlighterColorRef = useRef<string>(HIGHLIGHTER_COLORS[0]!);
+  const activeStrokeRef = useRef<{ page: number; tool: AnnotationTool; color: string; width: number; points: { x: number; y: number }[] } | null>(null);
   zoomRef.current = zoom;
+  annotateModeRef.current = annotateMode;
+  toolRef.current = tool;
+  inkColorRef.current = inkColor;
+  highlighterColorRef.current = highlighterColor;
 
   const savedViewState = usePdfProgressStore((s) => (fileId ? s.viewStateByFile[fileId] : undefined));
   const setViewState = usePdfProgressStore((s) => s.setViewState);
@@ -188,6 +255,75 @@ export function PdfViewerPage() {
     };
   }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // --- Annotation : dessin libre, surlignage, gomme ---------------------------
+
+  const widthFractionForTool = (t: AnnotationTool): number =>
+    t === "pen" ? PEN_WIDTH_FRACTION : t === "highlighter" ? HIGHLIGHTER_WIDTH_FRACTION : ERASER_WIDTH_FRACTION;
+
+  const attachAnnotationPointerHandlers = (canvas: HTMLCanvasElement, page: number) => {
+    const toNormalized = (event: PointerEvent) => {
+      const rect = canvas.getBoundingClientRect();
+      return { x: (event.clientX - rect.left) / rect.width, y: (event.clientY - rect.top) / rect.height };
+    };
+
+    const redrawLive = (extra: Omit<AnnotationStroke, "id"> | null) => {
+      const meta = pageMetaRef.current.get(page);
+      const ctx = canvas.getContext("2d");
+      const currentFileId = fileIdRef.current;
+      if (!meta || !ctx || !currentFileId) return;
+      const dpr = Math.min(Math.max(window.devicePixelRatio || 1, 1), 2.5);
+      const stored = usePdfAnnotationStore.getState().strokesByFile[currentFileId] ?? [];
+      const pageStrokes = stored.filter((s) => s.page === page);
+      const withExtra = extra ? [...pageStrokes, { ...extra, id: "live" }] : pageStrokes;
+      renderAnnotationStrokes(ctx, withExtra, meta.width, meta.height, zoomRef.current * dpr);
+    };
+
+    canvas.addEventListener("pointerdown", (event) => {
+      if (!annotateModeRef.current) return;
+      canvas.setPointerCapture(event.pointerId);
+      const currentTool = toolRef.current;
+      const color = currentTool === "highlighter" ? highlighterColorRef.current : inkColorRef.current;
+      activeStrokeRef.current = {
+        page,
+        tool: currentTool,
+        color,
+        width: widthFractionForTool(currentTool),
+        points: [toNormalized(event)],
+      };
+    });
+
+    canvas.addEventListener("pointermove", (event) => {
+      const stroke = activeStrokeRef.current;
+      if (!stroke || stroke.page !== page) return;
+      stroke.points.push(toNormalized(event));
+      redrawLive(stroke);
+    });
+
+    const commit = () => {
+      const stroke = activeStrokeRef.current;
+      activeStrokeRef.current = null;
+      const currentFileId = fileIdRef.current;
+      if (!stroke || stroke.points.length < 2 || !currentFileId) {
+        if (stroke) redrawLive(null);
+        return;
+      }
+      usePdfAnnotationStore.getState().addStroke(currentFileId, { id: crypto.randomUUID(), ...stroke });
+      redrawLive(null);
+    };
+    canvas.addEventListener("pointerup", commit);
+    canvas.addEventListener("pointerleave", commit);
+    canvas.addEventListener("pointercancel", commit);
+  };
+
+  const clearAllAnnotations = () => {
+    if (!fileId) return;
+    if (!window.confirm("Clear all annotations on this document? This cannot be undone.")) return;
+    usePdfAnnotationStore.getState().clearFile(fileId);
+    pagesRef.current?.querySelectorAll<HTMLCanvasElement>(".annot-canvas").forEach((canvas) => {
+      canvas.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
+    });
+  };
+
   // --- Construction des pages + rendu fenêtré ---------------------------------
 
   useEffect(() => {
@@ -220,11 +356,20 @@ export function PdfViewerPage() {
       if (!meta) return;
       shell.style.width = `${Math.ceil(meta.width * zoomRef.current)}px`;
       shell.style.height = `${Math.ceil(meta.height * zoomRef.current)}px`;
-      const canvas = shell.querySelector("canvas");
+      const canvas = shell.querySelector(".pdf-render-canvas");
       if (canvas instanceof HTMLCanvasElement) {
         canvas.style.width = `${meta.width * zoomRef.current}px`;
         canvas.style.height = `${meta.height * zoomRef.current}px`;
       }
+      resizeAndRedrawAnnotationCanvas(
+        shell,
+        n,
+        meta,
+        zoomRef.current,
+        fileIdRef.current,
+        annotateModeRef.current,
+        attachAnnotationPointerHandlers,
+      );
     };
 
     const getPage = (n: number): Promise<PDFPageProxy> => {
@@ -254,11 +399,13 @@ export function PdfViewerPage() {
       const renderViewport = page.getViewport({ scale: targetZoom * pixelRatio });
       const cssViewport = page.getViewport({ scale: targetZoom });
       const canvas = document.createElement("canvas");
+      canvas.className = "pdf-render-canvas";
       canvas.width = Math.ceil(renderViewport.width);
       canvas.height = Math.ceil(renderViewport.height);
       canvas.style.width = `${cssViewport.width}px`;
       canvas.style.height = `${cssViewport.height}px`;
       canvas.style.display = "block";
+      canvas.style.position = "relative";
       const ctx = canvas.getContext("2d", { alpha: false });
       if (!ctx) return;
 
@@ -272,7 +419,8 @@ export function PdfViewerPage() {
         renderTasksRef.current.delete(n);
       }
       if (!active || Math.abs(zoomRef.current - targetZoom) > 0.04) return;
-      shell.replaceChildren(canvas);
+      shell.querySelector(".pdf-render-canvas")?.remove();
+      shell.insertBefore(canvas, shell.firstChild);
       renderedZoomRef.current.set(n, targetZoom);
     };
 
@@ -296,8 +444,9 @@ export function PdfViewerPage() {
 
       Array.from(pages.children).forEach((child, index) => {
         const n = index + 1;
-        if (!targets.has(n) && (child as HTMLElement).querySelector("canvas")) {
-          (child as HTMLElement).replaceChildren();
+        const pdfCanvas = (child as HTMLElement).querySelector(".pdf-render-canvas");
+        if (!targets.has(n) && pdfCanvas) {
+          pdfCanvas.remove();
           renderedZoomRef.current.delete(n);
         }
       });
@@ -353,16 +502,18 @@ export function PdfViewerPage() {
     const pages = pagesRef.current;
     if (!pages || !layoutReady) return;
     Array.from(pages.children).forEach((child) => {
-      const n = Number((child as HTMLElement).dataset.page);
+      const shell = child as HTMLElement;
+      const n = Number(shell.dataset.page);
       const meta = pageMetaRef.current.get(n) ?? pageMetaRef.current.get(1);
       if (!meta) return;
-      (child as HTMLElement).style.width = `${Math.ceil(meta.width * zoom)}px`;
-      (child as HTMLElement).style.height = `${Math.ceil(meta.height * zoom)}px`;
-      const canvas = (child as HTMLElement).querySelector("canvas");
+      shell.style.width = `${Math.ceil(meta.width * zoom)}px`;
+      shell.style.height = `${Math.ceil(meta.height * zoom)}px`;
+      const canvas = shell.querySelector(".pdf-render-canvas");
       if (canvas instanceof HTMLCanvasElement) {
         canvas.style.width = `${meta.width * zoom}px`;
         canvas.style.height = `${meta.height * zoom}px`;
       }
+      resizeAndRedrawAnnotationCanvas(shell, n, meta, zoom, fileIdRef.current, annotateModeRef.current, attachAnnotationPointerHandlers);
     });
     if (zoomRenderTimeoutRef.current !== null) {
       window.clearTimeout(zoomRenderTimeoutRef.current);
@@ -377,7 +528,19 @@ export function PdfViewerPage() {
         zoomRenderTimeoutRef.current = null;
       }
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [zoom, layoutReady]);
+
+  // --- Bascule immédiate du mode annotation sur les calques déjà en place -----
+
+  useEffect(() => {
+    const pages = pagesRef.current;
+    if (!pages) return;
+    pages.querySelectorAll<HTMLCanvasElement>(".annot-canvas").forEach((canvas) => {
+      canvas.style.pointerEvents = annotateMode ? "auto" : "none";
+      canvas.style.touchAction = annotateMode ? "none" : "auto";
+    });
+  }, [annotateMode]);
 
   // --- Scroll : page courante + sauvegarde de la position ---------------------
 
@@ -435,6 +598,7 @@ export function PdfViewerPage() {
   };
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (annotateModeRef.current) return;
     if (event.pointerType === "touch") {
       const now = performance.now();
       const prior = lastTapRef.current;
@@ -461,6 +625,7 @@ export function PdfViewerPage() {
   };
 
   const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (annotateModeRef.current) return;
     if (!pointersRef.current.has(event.pointerId)) return;
     pointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (pointersRef.current.size < 2 || !pinchRef.current) return;
@@ -521,6 +686,15 @@ export function PdfViewerPage() {
           className="rounded-lg p-2 text-white/50 hover:bg-white/10 hover:text-accent-gold"
         >
           <Star className={`h-4 w-4 ${isFavorite ? "fill-accent-gold text-accent-gold" : ""}`} />
+        </button>
+
+        <button
+          onClick={() => setAnnotateMode((v) => !v)}
+          aria-pressed={annotateMode}
+          title="Annotate PDF"
+          className={`rounded-lg p-2 transition ${annotateMode ? "bg-violet-300/20 text-violet-300" : "text-white/50 hover:bg-white/10 hover:text-white"}`}
+        >
+          <PenLine className="h-4 w-4" />
         </button>
 
         <div className="relative">
@@ -611,6 +785,59 @@ export function PdfViewerPage() {
           </button>
         </div>
       </header>
+
+      {annotateMode && (
+        <div className="flex flex-wrap items-center gap-2 border-b border-white/5 bg-surface px-3 py-2 sm:px-4">
+          <div className="flex items-center gap-1 rounded-lg bg-surface-raised p-1">
+            <button
+              onClick={() => setTool("pen")}
+              aria-pressed={tool === "pen"}
+              className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[10px] font-semibold transition ${tool === "pen" ? "bg-white/15 text-white" : "text-white/50 hover:text-white/80"}`}
+            >
+              <PenLine className="h-3.5 w-3.5" />Pen
+            </button>
+            <button
+              onClick={() => setTool("highlighter")}
+              aria-pressed={tool === "highlighter"}
+              className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[10px] font-semibold transition ${tool === "highlighter" ? "bg-white/15 text-white" : "text-white/50 hover:text-white/80"}`}
+            >
+              <Highlighter className="h-3.5 w-3.5" />Highlight
+            </button>
+            <button
+              onClick={() => setTool("eraser")}
+              aria-pressed={tool === "eraser"}
+              className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[10px] font-semibold transition ${tool === "eraser" ? "bg-white/15 text-white" : "text-white/50 hover:text-white/80"}`}
+            >
+              <Eraser className="h-3.5 w-3.5" />Eraser
+            </button>
+          </div>
+
+          {tool !== "eraser" && (
+            <div className="flex items-center gap-1.5">
+              {(tool === "highlighter" ? HIGHLIGHTER_COLORS : ANNOTATION_COLORS).map((swatch) => {
+                const active = tool === "highlighter" ? highlighterColor === swatch : inkColor === swatch;
+                return (
+                  <button
+                    key={swatch}
+                    onClick={() => (tool === "highlighter" ? setHighlighterColor(swatch) : setInkColor(swatch))}
+                    aria-pressed={active}
+                    aria-label={`Use color ${swatch}`}
+                    className={`h-6 w-6 rounded-full border-2 ${active ? "border-white" : "border-transparent"}`}
+                    style={{ backgroundColor: swatch }}
+                  />
+                );
+              })}
+            </div>
+          )}
+
+          <button
+            onClick={clearAllAnnotations}
+            className="ml-auto flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[10px] font-semibold text-white/60 transition hover:bg-white/10 hover:text-red-400"
+          >
+            <Trash2 className="h-3.5 w-3.5" />Clear all
+          </button>
+        </div>
+      )}
 
       <div
         ref={containerRef}

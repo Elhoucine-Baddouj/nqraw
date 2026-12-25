@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { ApiError } from "../../lib/api-client";
-import { codeProgramApi } from "./codeProgramApi";
+import { codeProgramApi, type CodeProgramCreatePayload, type CodeProgramUpdatePayload } from "./codeProgramApi";
 
 export function useRedeemCodeProgram() {
   return useMutation({
@@ -20,7 +20,28 @@ export function useAdminCodePrograms() {
 export function useCreateCodeProgram() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ code, label }: { code: string; label: string }) => codeProgramApi.create(code, label),
+    mutationFn: (payload: CodeProgramCreatePayload) => codeProgramApi.create(payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["code-programs", "admin-list"] });
+    },
+  });
+}
+
+export function useUpdateCodeProgram() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ codeProgramId, patch }: { codeProgramId: string; patch: CodeProgramUpdatePayload }) =>
+      codeProgramApi.update(codeProgramId, patch),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["code-programs", "admin-list"] });
+    },
+  });
+}
+
+export function useDeleteCodeProgram() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (codeProgramId: string) => codeProgramApi.remove(codeProgramId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["code-programs", "admin-list"] });
     },
@@ -74,6 +95,9 @@ export function describeCodeProgramError(error: unknown): string {
     }
     if (error.body.error.code === "CODE_ALREADY_EXISTS") {
       return "This code is already in use.";
+    }
+    if (error.body.error.code === "CODE_PROGRAM_NOT_FOUND") {
+      return "This code program no longer exists.";
     }
     if (error.body.error.code === "ZIP_TOO_LARGE") {
       return "This ZIP is too large (limit: 200 MB compressed).";

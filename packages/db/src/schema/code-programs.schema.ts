@@ -5,6 +5,8 @@ export const codePrograms = pgTable("code_programs", {
   id: uuid("id").defaultRandom().primaryKey(),
   code: varchar("code", { length: 32 }).notNull().unique(),
   label: varchar("label", { length: 150 }).notNull(),
+  teacherName: varchar("teacher_name", { length: 150 }),
+  teacherEmail: varchar("teacher_email", { length: 255 }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
