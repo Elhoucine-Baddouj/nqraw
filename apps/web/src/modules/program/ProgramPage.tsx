@@ -187,25 +187,32 @@ function CodeProgramSection() {
           </div>
           <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
             {SUBJECTS.map((subject) => {
-              const Icon = SUBJECT_ICONS[subject];
               const entry = catalogue.subjects.find((item) => item.subject === subject);
               const count = entry ? entry.folders.reduce((total, folder) => total + folder.files.length, 0) + entry.looseFiles.length : 0;
-              return (
-                <button
-                  key={subject}
-                  onClick={() => setUnlockedSubject(subject)}
-                  className="group flex min-h-[82px] items-center gap-3 rounded-2xl border border-white/[0.16] bg-black px-3.5 py-3 text-left transition hover:border-white/25 hover:bg-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300/70"
-                >
-                  <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${SUBJECT_STYLES[subject]}`}><Icon className="h-5 w-5" aria-hidden="true" /></span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold text-white">{t(`subjects.${subject}`)}</span>
-                    <span className="mt-1 block text-[10px] text-white/50">{count === 0 ? t("program.noPublishedFiles") : t("program.publishedFileCount", { count })}</span>
-                  </span>
-                  <ChevronRight className="h-4 w-4 shrink-0 text-violet-300" aria-hidden="true" />
-                </button>
-              );
-            })}
+              return { subject, count };
+            })
+              .filter(({ count }) => count > 0)
+              .map(({ subject, count }) => {
+                const Icon = SUBJECT_ICONS[subject];
+                return (
+                  <button
+                    key={subject}
+                    onClick={() => setUnlockedSubject(subject)}
+                    className="group flex min-h-[82px] items-center gap-3 rounded-2xl border border-white/[0.16] bg-black px-3.5 py-3 text-left transition hover:border-white/25 hover:bg-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300/70"
+                  >
+                    <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${SUBJECT_STYLES[subject]}`}><Icon className="h-5 w-5" aria-hidden="true" /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-semibold text-white">{t(`subjects.${subject}`)}</span>
+                      <span className="mt-1 block text-[10px] text-white/50">{t("program.publishedFileCount", { count })}</span>
+                    </span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-violet-300" aria-hidden="true" />
+                  </button>
+                );
+              })}
           </div>
+          {catalogue.subjects.every((item) => item.folders.reduce((total, folder) => total + folder.files.length, 0) + item.looseFiles.length === 0) && (
+            <p className="mt-3 text-[10px] text-white/35">{t("program.noPublishedFiles")}</p>
+          )}
         </div>
       )}
 

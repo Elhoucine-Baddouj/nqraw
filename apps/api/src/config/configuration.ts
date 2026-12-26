@@ -30,6 +30,13 @@ export interface AppConfig {
     from: string;
     configured: boolean;
   };
+  /** Privilégié sur SMTP : certains hébergeurs cloud (Render) bloquent les connexions SMTP
+   * sortantes vers Gmail quel que soit le port ; Resend envoie par API HTTP (port 443). */
+  resend: {
+    apiKey: string;
+    from: string;
+    configured: boolean;
+  };
   gemini: {
     apiKey: string;
     model: string;
@@ -93,6 +100,11 @@ export function loadConfig(): AppConfig {
       pass: process.env.SMTP_PASS ?? "",
       from: process.env.SMTP_FROM ?? "no-reply@bac-study-workspace.local",
       configured: Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS),
+    },
+    resend: {
+      apiKey: process.env.RESEND_API_KEY ?? "",
+      from: process.env.RESEND_FROM ?? "BAC Study Workspace <onboarding@resend.dev>",
+      configured: Boolean(process.env.RESEND_API_KEY),
     },
     gemini: {
       apiKey: process.env.GEMINI_API_KEY ?? "",
