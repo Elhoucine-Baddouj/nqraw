@@ -1,12 +1,22 @@
 import { useState, type FormEvent, type ReactNode } from "react";
-import { ArrowRight, CalendarDays, ClipboardList, ListChecks, Plus, Trash2 } from "lucide-react";
+import { ArrowRight, CalendarClock, CalendarDays, ListChecks, Plus, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { SUBJECTS, SUBJECT_LABELS } from "@bac/shared";
 import { StudentPageHeader } from "../student-shell/StudentPageHeader";
-import { type DeadlineType, type PlanningBlockType, usePlannerStore } from "./plannerStore";
+import { type PlanningBlockType, usePlannerStore } from "./plannerStore";
+import { type ScheduleSessionType, useScheduleStore } from "./scheduleStore";
 
-const BLOCK_TYPES: PlanningBlockType[] = ["Deep work", "Lesson", "Practice", "Review", "Break"];
-const DEADLINE_TYPES: DeadlineType[] = ["Exam", "Assignment", "Project", "Other"];
+const BLOCK_TYPES: PlanningBlockType[] = ["Deep work", "Lesson", "Practice", "Review", "Break", "Exam"];
+const SESSION_TYPES: ScheduleSessionType[] = ["Course", "Soutien", "Study", "Other"];
+const DAYS_OF_WEEK = [
+  { value: 1, label: "Mon" },
+  { value: 2, label: "Tue" },
+  { value: 3, label: "Wed" },
+  { value: 4, label: "Thu" },
+  { value: 5, label: "Fri" },
+  { value: 6, label: "Sat" },
+  { value: 0, label: "Sun" },
+] as const;
 const fieldClass =
   "w-full rounded-xl border border-white/[0.08] bg-[#101010] px-3 py-2.5 text-sm text-white outline-none transition placeholder:text-white/30 focus:border-violet-400/40 focus:ring-2 focus:ring-violet-400/15";
 const primaryButtonClass =
@@ -33,8 +43,7 @@ function Field({ label, htmlFor, className, children }: { label: string; htmlFor
 
 export function PlannerPage() {
   const { i18n } = useTranslation();
-  const { blocks, deadlines, tasks, addBlock, removeBlock, addDeadline, toggleDeadline, removeDeadline, toggleTask, removeTask } =
-    usePlannerStore();
+  const { blocks, tasks, addBlock, removeBlock, toggleTask, removeTask } = usePlannerStore();
   const now = new Date();
   const dayLabel = new Intl.DateTimeFormat(i18n.resolvedLanguage, { weekday: "short" }).format(now).replace(".", "").toUpperCase();
   const monthLabel = new Intl.DateTimeFormat(i18n.resolvedLanguage, { month: "short" }).format(now).replace(".", "").toUpperCase();
@@ -56,12 +65,9 @@ export function PlannerPage() {
       </div>
 
       <AddStudyBlockCard onAdd={addBlock} />
+      <WeeklyScheduleCard />
       <YourBlocksSection blocks={blocks} onRemove={removeBlock} />
-
-      <div className="grid gap-4 xl:grid-cols-2">
-        <DeadlinesSection deadlines={deadlines} onAdd={addDeadline} onToggle={toggleDeadline} onRemove={removeDeadline} />
-        <TasksSection tasks={tasks} onToggle={toggleTask} onRemove={removeTask} />
-      </div>
+      <TasksSection tasks={tasks} onToggle={toggleTask} onRemove={removeTask} />
     </div>
   );
 }
@@ -73,11 +79,20 @@ function AddStudyBlockCard({ onAdd }: { onAdd: ReturnType<typeof usePlannerStore
   const [date, setDate] = useState(localDateIso);
   const [startTime, setStartTime] = useState("");
   const [endTime, setEndTime] = useState("");
+  const isExam = type === "Exam";
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (!title.trim() || !date || !startTime || !endTime) return;
-    onAdd({ title: title.trim(), subject: subject.trim(), type, date, startTime, endTime });
+    if (!title.trim() || !date) return;
+    if (!isExam && (!startTime || !endTime)) return;
+    onAdd({
+      title: title.trim(),
+      subject: subject.trim(),
+      type,
+      date,
+      startTime: isExam ? "" : startTime,
+      endTime: isExam ? "" : endTime,
+    });
     setTitle("");
     setSubject("");
     setStartTime("");
@@ -97,8 +112,14 @@ function AddStudyBlockCard({ onAdd }: { onAdd: ReturnType<typeof usePlannerStore
       </div>
 
       <form onSubmit={submit} className="mt-5 space-y-3">
-        <Field label="What are you studying?" htmlFor="block-title">
-          <input id="block-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Algebra exercises" className={fieldClass} />
+        <Field label={isExam ? "Exam title" : "What are you studying?"} htmlFor="block-title">
+          <input
+            id="block-title"
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            placeholder={isExam ? "e.g. Math final exam" : "e.g. Algebra exercises"}
+            className={fieldClass}
+          />
         </Field>
 
         <div className="grid grid-cols-2 gap-3">
@@ -123,23 +144,155 @@ function AddStudyBlockCard({ onAdd }: { onAdd: ReturnType<typeof usePlannerStore
           </Field>
         </div>
 
-        <Field label="Day, month, and year" htmlFor="planning-date">
+        <Field label={isExam ? "Exam date" : "Day, month, and year"} htmlFor="planning-date">
           <input id="planning-date" type="date" value={date} onChange={(event) => setDate(event.target.value)} className={fieldClass} />
         </Field>
 
+        {!isExam && (
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Starts" htmlFor="block-start">
+              <input id="block-start" type="time" value={startTime} onChange={(event) => setStartTime(event.target.value)} className={fieldClass} />
+            </Field>
+            <Field label="Ends" htmlFor="block-end">
+              <input id="block-end" type="time" value={endTime} onChange={(event) => setEndTime(event.target.value)} className={fieldClass} />
+            </Field>
+          </div>
+        )}
+
+        <button type="submit" className={`${primaryButtonClass} w-full`}>
+          <Plus className="h-4 w-4" aria-hidden="true" /> {isExam ? "Add exam" : "Add to planner"}
+        </button>
+      </form>
+    </section>
+  );
+}
+
+function WeeklyScheduleCard() {
+  const { slots, addSlot, removeSlot } = useScheduleStore();
+  const [title, setTitle] = useState("");
+  const [subject, setSubject] = useState("");
+  const [type, setType] = useState<ScheduleSessionType>("Course");
+  const [dayOfWeek, setDayOfWeek] = useState(() => new Date().getDay());
+  const [startTime, setStartTime] = useState("");
+  const [endTime, setEndTime] = useState("");
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!title.trim() || !startTime || !endTime) return;
+    addSlot({ title: title.trim(), subject: subject.trim(), type, dayOfWeek, startTime, endTime });
+    setTitle("");
+    setSubject("");
+    setStartTime("");
+    setEndTime("");
+  };
+
+  return (
+    <section className="rounded-2xl border border-white/[0.09] bg-[#080808] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.02)] sm:rounded-3xl sm:p-6">
+      <div className="flex items-center gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-violet-400/25 bg-violet-500/[0.12] text-violet-300">
+          <CalendarClock className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          <h2 className="truncate text-base font-semibold tracking-tight text-white">Weekly schedule</h2>
+          <p className="mt-0.5 text-xs leading-5 text-white/45">Set up a recurring timetable — classes, study time, or tutoring (soutien).</p>
+        </div>
+      </div>
+
+      <form onSubmit={submit} className="mt-5 space-y-3">
+        <Field label="Session title" htmlFor="slot-title">
+          <input id="slot-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Math class" className={fieldClass} />
+        </Field>
+
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Starts" htmlFor="block-start">
-            <input id="block-start" type="time" value={startTime} onChange={(event) => setStartTime(event.target.value)} className={fieldClass} />
+          <Field label="Subject" htmlFor="slot-subject">
+            <select id="slot-subject" value={subject} onChange={(event) => setSubject(event.target.value)} className={fieldClass}>
+              <option value="">General</option>
+              {SUBJECTS.map((item) => (
+                <option key={item} value={SUBJECT_LABELS[item]}>
+                  {SUBJECT_LABELS[item]}
+                </option>
+              ))}
+            </select>
           </Field>
-          <Field label="Ends" htmlFor="block-end">
-            <input id="block-end" type="time" value={endTime} onChange={(event) => setEndTime(event.target.value)} className={fieldClass} />
+          <Field label="Type" htmlFor="slot-type">
+            <select id="slot-type" value={type} onChange={(event) => setType(event.target.value as ScheduleSessionType)} className={fieldClass}>
+              {SESSION_TYPES.map((sessionType) => (
+                <option key={sessionType} value={sessionType}>
+                  {sessionType}
+                </option>
+              ))}
+            </select>
+          </Field>
+        </div>
+
+        <Field label="Day of the week" htmlFor="slot-day">
+          <select id="slot-day" value={dayOfWeek} onChange={(event) => setDayOfWeek(Number(event.target.value))} className={fieldClass}>
+            {DAYS_OF_WEEK.map((day) => (
+              <option key={day.value} value={day.value}>
+                {day.label}
+              </option>
+            ))}
+          </select>
+        </Field>
+
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Starts" htmlFor="slot-start">
+            <input id="slot-start" type="time" value={startTime} onChange={(event) => setStartTime(event.target.value)} className={fieldClass} />
+          </Field>
+          <Field label="Ends" htmlFor="slot-end">
+            <input id="slot-end" type="time" value={endTime} onChange={(event) => setEndTime(event.target.value)} className={fieldClass} />
           </Field>
         </div>
 
         <button type="submit" className={`${primaryButtonClass} w-full`}>
-          <Plus className="h-4 w-4" aria-hidden="true" /> Add to planner
+          <Plus className="h-4 w-4" aria-hidden="true" /> Add to schedule
         </button>
       </form>
+
+      {slots.length === 0 ? (
+        <div className="mt-5">
+          <EmptyCard icon={CalendarClock} title="No weekly sessions yet" description="Add classes, study time, or tutoring sessions to build your timetable." />
+        </div>
+      ) : (
+        <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-7">
+          {DAYS_OF_WEEK.map((day) => {
+            const daySlots = slots
+              .filter((slot) => slot.dayOfWeek === day.value)
+              .sort((a, b) => a.startTime.localeCompare(b.startTime));
+            return (
+              <div key={day.value} className="rounded-xl border border-white/[0.07] bg-black p-2.5">
+                <p className="mb-2 text-center text-[9px] font-bold uppercase tracking-[0.14em] text-white/50">{day.label}</p>
+                {daySlots.length === 0 ? (
+                  <p className="text-center text-[10px] text-white/25">—</p>
+                ) : (
+                  <ul className="space-y-1.5">
+                    {daySlots.map((slot) => (
+                      <li
+                        key={slot.id}
+                        className={`group relative rounded-lg border px-2 py-1.5 text-[10px] ${
+                          slot.type === "Soutien"
+                            ? "border-amber-400/25 bg-amber-400/[0.08] text-amber-200"
+                            : "border-white/[0.08] bg-white/[0.03] text-white/80"
+                        }`}
+                      >
+                        <span className="block truncate pr-4 font-semibold">{slot.title}</span>
+                        <span className="mt-0.5 block text-white/45">{slot.startTime}-{slot.endTime}</span>
+                        <button
+                          onClick={() => removeSlot(slot.id)}
+                          aria-label={`Delete ${slot.title}`}
+                          className="absolute right-1 top-1 hidden rounded p-0.5 text-white/40 hover:text-red-300 group-hover:block"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 }
@@ -172,74 +325,10 @@ function YourBlocksSection({
                 </span>
               </div>
               <div className="flex shrink-0 items-center gap-2">
-                <span className="rounded-lg border border-white/[0.08] bg-white/[0.025] px-2.5 py-1.5 text-[11px] tabular-nums text-white/60">{block.startTime} - {block.endTime}</span>
+                {block.startTime && block.endTime && (
+                  <span className="rounded-lg border border-white/[0.08] bg-white/[0.025] px-2.5 py-1.5 text-[11px] tabular-nums text-white/60">{block.startTime} - {block.endTime}</span>
+                )}
                 <button onClick={() => onRemove(block.id)} aria-label={`Delete ${block.title}`} className="rounded-lg p-1.5 text-white/35 transition hover:bg-red-400/10 hover:text-red-300"><Trash2 className="h-4 w-4" /></button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
-function DeadlinesSection({
-  deadlines,
-  onAdd,
-  onToggle,
-  onRemove,
-}: {
-  deadlines: ReturnType<typeof usePlannerStore.getState>["deadlines"];
-  onAdd: ReturnType<typeof usePlannerStore.getState>["addDeadline"];
-  onToggle: (id: string) => void;
-  onRemove: (id: string) => void;
-}) {
-  const [title, setTitle] = useState("");
-  const [date, setDate] = useState("");
-  const [type, setType] = useState<DeadlineType>("Exam");
-  const remaining = deadlines.filter((deadline) => !deadline.done).length;
-
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    if (!title.trim() || !date) return;
-    onAdd({ title: title.trim(), date, type });
-    setTitle("");
-  };
-
-  return (
-    <section>
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="text-base font-semibold tracking-tight text-white">Exams &amp; deadlines</h2>
-        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-white/50">
-          {remaining} remaining <ArrowRight className="h-3 w-3 text-violet-300" aria-hidden="true" />
-        </span>
-      </div>
-
-      <form onSubmit={submit} className="mb-4 flex flex-col gap-2 sm:flex-row">
-        <input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Exam or deadline" aria-label="Deadline title" className={`${fieldClass} sm:flex-1`} />
-        <input type="date" value={date} onChange={(event) => setDate(event.target.value)} aria-label="Deadline date" className={`${fieldClass} sm:w-40`} />
-        <select value={type} onChange={(event) => setType(event.target.value as DeadlineType)} aria-label="Deadline type" className={`${fieldClass} sm:w-32`}>
-          {DEADLINE_TYPES.map((deadlineType) => <option key={deadlineType} value={deadlineType}>{deadlineType}</option>)}
-        </select>
-        <button type="submit" className={`${primaryButtonClass} sm:w-auto sm:shrink-0`}>
-          <Plus className="h-4 w-4" aria-hidden="true" /> Add date
-        </button>
-      </form>
-
-      {deadlines.length === 0 ? (
-        <EmptyCard icon={ClipboardList} title="Your list is clear" description="Add a task, exam, or deadline to build your list." />
-      ) : (
-        <ul className="space-y-2">
-          {deadlines.map((deadline) => (
-            <li key={deadline.id} className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.07] bg-black px-3.5 py-3 transition hover:border-violet-400/20">
-              <label className="flex min-w-0 items-center gap-3">
-                <input type="checkbox" checked={deadline.done} onChange={() => onToggle(deadline.id)} />
-                <span className={`truncate text-sm font-medium ${deadline.done ? "text-white/40 line-through" : "text-white/90"}`}>{deadline.title}</span>
-                <span className="hidden text-[10px] uppercase tracking-[0.12em] text-white/40 sm:inline">{deadline.type}</span>
-              </label>
-              <div className="flex shrink-0 items-center gap-2">
-                <span className="rounded-lg border border-white/[0.08] bg-white/[0.025] px-2.5 py-1.5 text-[11px] tabular-nums text-white/60">{deadline.date}</span>
-                <button onClick={() => onRemove(deadline.id)} aria-label={`Delete ${deadline.title}`} className="rounded-lg p-1.5 text-white/35 transition hover:bg-red-400/10 hover:text-red-300"><Trash2 className="h-4 w-4" /></button>
               </div>
             </li>
           ))}

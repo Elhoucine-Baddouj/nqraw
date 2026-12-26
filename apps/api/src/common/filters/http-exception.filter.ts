@@ -6,7 +6,7 @@ import {
   HttpStatus,
   Logger,
 } from "@nestjs/common";
-import type { Response } from "express";
+import type { Request, Response } from "express";
 
 /** Enveloppe d'erreur uniforme — voir API_DESIGN.md §1. */
 @Catch()
@@ -34,7 +34,11 @@ export class HttpExceptionFilter implements ExceptionFilter {
       return;
     }
 
-    this.logger.error("Unhandled exception", exception instanceof Error ? exception.stack : exception);
+    const request = host.switchToHttp().getRequest<Request>();
+    this.logger.error(
+      `Unhandled exception on ${request.method} ${request.originalUrl}`,
+      exception instanceof Error ? exception.stack : exception,
+    );
     response.status(HttpStatus.INTERNAL_SERVER_ERROR).json({
       error: {
         code: "INTERNAL_SERVER_ERROR",

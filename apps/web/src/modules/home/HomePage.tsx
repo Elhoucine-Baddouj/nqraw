@@ -5,7 +5,6 @@ import {
   CalendarDays,
   Clock3,
   FileText,
-  ListChecks,
   Palette,
   Plus,
   Settings,
@@ -16,6 +15,7 @@ import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { useStudentMe } from "../auth/useAuth";
 import { usePlannerStore } from "../planner/plannerStore";
+import { type ScheduleSlot, useScheduleStore } from "../planner/scheduleStore";
 import { usePdfProgressStore } from "../program/pdfProgressStore";
 import { StudyStatsSection } from "../stats/StudyStatsSection";
 import { useCountdown } from "./useCountdown";
@@ -26,6 +26,81 @@ const QUICK_TOOLS = [
   { key: "canvas", to: "/canvas", icon: Palette, color: "text-violet-300", tile: "bg-violet-300/10" },
   { key: "settings", to: "/settings", icon: Settings, color: "text-emerald-400", tile: "bg-emerald-400/10" },
 ] as const;
+
+/** Index = Date#getDay() (0 = dimanche .. 6 = samedi). */
+const DAY_SHORT_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+/** Lundi en premier, dimanche en dernier — ordre d'affichage d'un emploi du temps classique. */
+const DAY_ROWS = [1, 2, 3, 4, 5, 6, 0];
+const HOUR_COLUMN_WIDTH = 64;
+const DAY_LABEL_WIDTH = 44;
+const DEFAULT_RANGE_START_HOUR = 8;
+const DEFAULT_RANGE_END_HOUR = 18;
+
+function parseTimeToMinutes(time: string): number {
+  const [hours, minutes] = time.split(":").map(Number);
+  return (hours || 0) * 60 + (minutes || 0);
+}
+
+/** Vrai emploi du temps : les jours en lignes, un axe horaire partagé en colonnes — chaque séance
+ * est positionnée/dimensionnée en pixels selon son heure réelle, pas listée comme une simple carte. */
+function WeeklyScheduleGrid({ slots }: { slots: ScheduleSlot[] }) {
+  const times = slots.flatMap((slot) => [parseTimeToMinutes(slot.startTime), parseTimeToMinutes(slot.endTime)]);
+  const rangeStartHour = times.length ? Math.floor(Math.min(...times) / 60) : DEFAULT_RANGE_START_HOUR;
+  const rangeEndHour = times.length ? Math.max(Math.ceil(Math.max(...times) / 60), rangeStartHour + 1) : DEFAULT_RANGE_END_HOUR;
+  const hourSpan = rangeEndHour - rangeStartHour;
+  const hours = Array.from({ length: hourSpan }, (_, index) => rangeStartHour + index);
+  const trackWidth = hourSpan * HOUR_COLUMN_WIDTH;
+
+  return (
+    <div className="overflow-x-auto">
+      <div style={{ width: DAY_LABEL_WIDTH + trackWidth }}>
+        <div className="flex">
+          <div style={{ width: DAY_LABEL_WIDTH }} className="shrink-0" />
+          {hours.map((hour) => (
+            <div key={hour} style={{ width: HOUR_COLUMN_WIDTH }} className="shrink-0 pb-1.5 text-center text-[9px] font-semibold text-white/40">
+              {String(hour).padStart(2, "0")}:00
+            </div>
+          ))}
+        </div>
+        {DAY_ROWS.map((day) => {
+          const daySlots = slots.filter((slot) => slot.dayOfWeek === day);
+          return (
+            <div key={day} className="flex items-center border-t border-white/[0.06] py-1.5">
+              <div style={{ width: DAY_LABEL_WIDTH }} className="shrink-0 text-[9px] font-bold uppercase tracking-[0.1em] text-white/50">
+                {DAY_SHORT_LABELS[day]}
+              </div>
+              <div className="relative shrink-0" style={{ width: trackWidth, height: 32 }}>
+                {hours.map((hour, index) => (
+                  <div key={hour} className="absolute inset-y-0 border-l border-white/[0.05]" style={{ left: index * HOUR_COLUMN_WIDTH }} />
+                ))}
+                {daySlots.map((slot) => {
+                  const startMin = parseTimeToMinutes(slot.startTime) - rangeStartHour * 60;
+                  const endMin = parseTimeToMinutes(slot.endTime) - rangeStartHour * 60;
+                  const left = (startMin / 60) * HOUR_COLUMN_WIDTH;
+                  const width = Math.max(((endMin - startMin) / 60) * HOUR_COLUMN_WIDTH, 28);
+                  return (
+                    <div
+                      key={slot.id}
+                      title={`${slot.title} (${slot.startTime}-${slot.endTime})`}
+                      className={`absolute top-0.5 bottom-0.5 overflow-hidden rounded-md border px-1.5 py-0.5 text-[9px] font-medium leading-tight ${
+                        slot.type === "Soutien"
+                          ? "border-amber-400/30 bg-amber-400/15 text-amber-200"
+                          : "border-violet-400/25 bg-violet-400/[0.16] text-violet-200"
+                      }`}
+                      style={{ left, width }}
+                    >
+                      <span className="block truncate">{slot.title}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 function localDateIso(date = new Date()): string {
   const year = date.getFullYear();
@@ -103,19 +178,15 @@ export function HomePage() {
   const { data: student } = useStudentMe();
   const navigate = useNavigate();
   const blocks = usePlannerStore((state) => state.blocks);
-  const deadlines = usePlannerStore((state) => state.deadlines);
+  const scheduleSlots = useScheduleStore((state) => state.slots);
   const today = localDateIso();
   const todaysBlocks = useMemo(
     () => blocks.filter((block) => block.date === today).sort((a, b) => a.startTime.localeCompare(b.startTime)),
     [blocks, today],
   );
-  const nextBlocks = useMemo(
-    () => blocks.filter((block) => block.date >= today).sort((a, b) => `${a.date}${a.startTime}`.localeCompare(`${b.date}${b.startTime}`)),
-    [blocks, today],
-  );
-  const upcomingDeadlines = useMemo(
-    () => deadlines.filter((deadline) => !deadline.done && deadline.date >= today).sort((a, b) => a.date.localeCompare(b.date)),
-    [deadlines, today],
+  const weeklySchedule = useMemo(
+    () => [...scheduleSlots].sort((a, b) => a.dayOfWeek - b.dayOfWeek || a.startTime.localeCompare(b.startTime)),
+    [scheduleSlots],
   );
   const recents = usePdfProgressStore((state) => state.recents);
   const countdown = useCountdown("2027-06-04T00:00:00");
@@ -235,61 +306,29 @@ export function HomePage() {
           <span className="min-w-0 flex-1">
             <span className="block text-[9px] font-bold uppercase tracking-[0.18em] text-violet-200/75">{t("home.yourSchedule")}</span>
             <span className="mt-1 block truncate text-base font-semibold text-white">{todaysBlocks[0]?.title ?? t("home.noSessionPlanned")}</span>
-            <span className="mt-0.5 block truncate text-[10px] text-white/50">{todaysBlocks[0] ? `${todaysBlocks[0].startTime} · ${todaysBlocks[0].subject || t("home.general")}` : t("home.addSessionHint")}</span>
+            <span className="mt-0.5 block truncate text-[10px] text-white/50">{todaysBlocks[0] ? [todaysBlocks[0].startTime, todaysBlocks[0].subject || t("home.general")].filter(Boolean).join(" · ") : t("home.addSessionHint")}</span>
           </span>
           <span className="hidden items-center gap-2 rounded-lg border border-white/[0.1] bg-white/[0.035] px-3 py-2 text-[10px] font-semibold text-white/65 sm:inline-flex">{t("home.openPlanner")}<ArrowRight className="h-3.5 w-3.5 text-violet-300" aria-hidden="true" /></span>
         </button>
 
-        <div className="grid gap-3 lg:grid-cols-2">
-          <section className="home-dashboard-panel rounded-[20px] p-4 sm:p-5" aria-labelledby="next-heading">
-            <div className="flex items-center justify-between gap-3">
-              <h3 id="next-heading" className="text-base font-semibold text-white">{t("home.nextUp")}</h3>
-              <button onClick={() => navigate("/planner")} className="inline-flex items-center gap-1 text-[10px] font-semibold text-white/70">{t("home.seeAll")} <ArrowRight className="h-3 w-3 text-violet-300" /></button>
+        <section className="home-dashboard-panel rounded-[20px] p-4 sm:p-5" aria-labelledby="schedule-heading">
+          <div className="flex items-center justify-between gap-3">
+            <h3 id="schedule-heading" className="text-base font-semibold text-white">{t("home.weeklySchedule")}</h3>
+            <button onClick={() => navigate("/planner")} className="inline-flex items-center gap-1 text-[10px] font-semibold text-white/70">{t("home.seeAll")} <ArrowRight className="h-3 w-3 text-violet-300" /></button>
+          </div>
+          {weeklySchedule.length ? (
+            <div className="mt-3">
+              <WeeklyScheduleGrid slots={weeklySchedule} />
             </div>
-            {nextBlocks.length ? (
-              <ul className="mt-3 space-y-2">
-                {nextBlocks.slice(0, 3).map((block) => (
-                  <li key={block.id} className="flex items-center gap-3 rounded-xl border border-white/[0.08] bg-black/50 px-3 py-2.5">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-violet-300/[0.08] text-violet-300"><Clock3 className="h-4 w-4" /></span>
-                    <span className="min-w-0 flex-1"><span className="block truncate text-xs font-medium text-white/90">{block.title}</span><span className="mt-0.5 block text-[9px] text-white/45">{block.date} · {block.startTime}</span></span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <div className="flex min-h-[135px] flex-col items-center justify-center text-center">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/[0.06] text-violet-300"><CalendarDays className="h-5 w-5" /></span>
-                <p className="mt-2.5 text-xs font-medium text-white/85">{t("home.dayIsOpen")}</p>
-                <p className="mt-1 text-[9px] text-white/50">{t("home.firstBlockHint")}</p>
-                <button onClick={() => navigate("/planner")} className="mt-3 rounded-lg border border-white/[0.14] bg-[#191919] px-3 py-2 text-[10px] font-semibold text-white/85 hover:border-violet-300/30">{t("home.planSession")}</button>
-              </div>
-            )}
-          </section>
-
-          <section className="home-dashboard-panel rounded-[20px] p-4 sm:p-5" aria-labelledby="horizon-heading">
-            <div className="flex items-center justify-between gap-3">
-              <h3 id="horizon-heading" className="text-base font-semibold text-white">{t("home.onTheHorizon")}</h3>
-              <button onClick={() => navigate("/planner")} className="inline-flex items-center gap-1 text-[10px] font-semibold text-white/70">{t("home.seeAll")} <ArrowRight className="h-3 w-3 text-violet-300" /></button>
+          ) : (
+            <div className="flex min-h-[135px] flex-col items-center justify-center text-center">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/[0.06] text-violet-300"><Clock3 className="h-5 w-5" /></span>
+              <p className="mt-2.5 text-xs font-medium text-white/85">{t("home.noWeeklySessions")}</p>
+              <p className="mt-1 text-[9px] text-white/50">{t("home.scheduleHint")}</p>
+              <button onClick={() => navigate("/planner")} className="mt-3 rounded-lg border border-white/[0.14] bg-[#191919] px-3 py-2 text-[10px] font-semibold text-white/85 hover:border-violet-300/30">{t("home.openPlanner")}</button>
             </div>
-            {upcomingDeadlines.length ? (
-              <ul className="mt-3 space-y-2">
-                {upcomingDeadlines.slice(0, 3).map((deadline) => (
-                  <li key={deadline.id} className="flex items-center gap-3 rounded-xl border border-white/[0.08] bg-black/50 px-3 py-2.5">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-400/10 text-amber-400"><ListChecks className="h-4 w-4" /></span>
-                    <span className="min-w-0 flex-1"><span className="block truncate text-xs font-medium text-white/90">{deadline.title}</span><span className="mt-0.5 block text-[9px] text-white/45">{deadline.type} · {deadline.date}</span></span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <div className="flex min-h-[135px] flex-col items-center justify-center text-center">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/[0.06] text-violet-300"><Clock3 className="h-5 w-5" /></span>
-                <p className="mt-2.5 text-xs font-medium text-white/85">{t("home.noUpcomingDeadlines")}</p>
-                <p className="mt-1 text-[9px] text-white/50">{t("home.deadlinesHint")}</p>
-                <button onClick={() => navigate("/planner")} className="mt-3 rounded-lg border border-white/[0.14] bg-[#191919] px-3 py-2 text-[10px] font-semibold text-white/85 hover:border-violet-300/30">{t("home.openPlanner")}</button>
-              </div>
-            )}
-          </section>
-        </div>
-
+          )}
+        </section>
       </section>
 
       <section

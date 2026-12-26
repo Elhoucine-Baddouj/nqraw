@@ -9,12 +9,7 @@ export function NavDrawer({ open, onClose }: { open: boolean; onClose: () => voi
 
   return (
     <div className="fixed inset-0 z-50 flex">
-      <button
-        aria-label={t("nav.closeMenu")}
-        onClick={onClose}
-        className="flex-1 bg-black/60 backdrop-blur-sm"
-      />
-      <nav className="flex w-[min(320px,86vw)] flex-col gap-1 border-l border-white/[0.12] bg-[#09090f] p-4 shadow-2xl shadow-black/70 sm:p-5">
+      <nav className="flex w-[min(320px,86vw)] flex-col gap-1 border-r border-white/[0.12] bg-[#09090f] p-4 shadow-2xl shadow-black/70 sm:p-5">
         <div className="mb-3 flex items-center justify-between">
           <Link to="/home" onClick={onClose} aria-label={t("nav.studentHome")} className="block w-28">
             <img src="/nqraw-wordmark.png" alt="NQraw" className="h-auto w-full" />
@@ -44,6 +39,11 @@ export function NavDrawer({ open, onClose }: { open: boolean; onClose: () => voi
           <p className="mt-1 text-[10px] text-white/40">BAC 2027</p>
         </div>
       </nav>
+      <button
+        aria-label={t("nav.closeMenu")}
+        onClick={onClose}
+        className="flex-1 bg-black/60 backdrop-blur-sm"
+      />
     </div>
   );
 }

@@ -317,7 +317,6 @@ export function PdfViewerPage() {
 
   const clearAllAnnotations = () => {
     if (!fileId) return;
-    if (!window.confirm("Clear all annotations on this document? This cannot be undone.")) return;
     usePdfAnnotationStore.getState().clearFile(fileId);
     pagesRef.current?.querySelectorAll<HTMLCanvasElement>(".annot-canvas").forEach((canvas) => {
       canvas.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);

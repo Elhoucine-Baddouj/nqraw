@@ -3,6 +3,7 @@ import { Check, HardDrive, Languages, LogOut, Mail, Send, Shield, Trash2 } from 
 import { useTranslation } from "react-i18next";
 import { useStudentLogout } from "../auth/useAuth";
 import { clearPlannerLocalData } from "../planner/plannerStore";
+import { clearScheduleLocalData } from "../planner/scheduleStore";
 import { clearNotesLocalData } from "../notes/notesStore";
 import { clearCanvasLocalData } from "../canvas/canvasStore";
 import { SUPPORTED_LANGUAGES } from "../../lib/i18n";
@@ -11,6 +12,7 @@ import { describeContactError, useSendContactMessage } from "../contact/useConta
 
 function clearLocalWorkspace(): void {
   clearPlannerLocalData();
+  clearScheduleLocalData();
   clearNotesLocalData();
   clearCanvasLocalData();
 }

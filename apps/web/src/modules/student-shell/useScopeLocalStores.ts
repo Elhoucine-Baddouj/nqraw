@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { setCurrentStudentId } from "../../lib/studentScopedStorage";
 import { usePlannerStore } from "../planner/plannerStore";
+import { useScheduleStore } from "../planner/scheduleStore";
 import { useNotesStore } from "../notes/notesStore";
 import { useCanvasStore } from "../canvas/canvasStore";
 import { useFocusStore } from "../focus/focusStore";
@@ -23,6 +24,7 @@ export function useScopeLocalStoresToStudent(studentId: string | undefined): voi
     lastScopedId.current = studentId;
     setCurrentStudentId(studentId);
     void usePlannerStore.persist.rehydrate();
+    void useScheduleStore.persist.rehydrate();
     void useNotesStore.persist.rehydrate();
     void useCanvasStore.persist.rehydrate();
     void useFocusStore.persist.rehydrate();
