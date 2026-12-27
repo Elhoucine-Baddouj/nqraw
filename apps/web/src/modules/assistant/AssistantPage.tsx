@@ -14,6 +14,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import type { AssistantQcmQuestion } from "@bac/shared";
 import { Markdown } from "./Markdown";
 import { describeAssistantError, useAskAssistant, useGenerateQcm } from "./useAssistant";
@@ -22,29 +23,14 @@ import { useAssistantHistoryStore, type ChatConversation, type ChatTurn } from "
 const QUESTION_COUNT_OPTIONS = [3, 5, 8, 10];
 
 const PROMPT_SUGGESTIONS = [
-  {
-    icon: CircleHelp,
-    title: "Explain a concept",
-    prompt: "Explain a difficult concept from my BAC program in simple steps.",
-  },
-  {
-    icon: BookOpenCheck,
-    title: "Help me revise",
-    prompt: "Help me make a short revision plan for one of my subjects.",
-  },
-  {
-    icon: FileText,
-    title: "Solve an exercise",
-    prompt: "Guide me through an exercise step by step without skipping the reasoning.",
-  },
-  {
-    icon: Sparkles,
-    title: "Test my knowledge",
-    prompt: "Ask me a few questions to check what I know about a subject.",
-  },
-];
+  { icon: CircleHelp, key: "explain" },
+  { icon: BookOpenCheck, key: "revise" },
+  { icon: FileText, key: "solve" },
+  { icon: Sparkles, key: "test" },
+] as const;
 
 export function AssistantPage() {
+  const { t } = useTranslation();
   const [tab, setTab] = useState<"ask" | "quiz">("ask");
   const [remainingToday, setRemainingToday] = useState<number | null>(null);
 
@@ -144,21 +130,21 @@ export function AssistantPage() {
             <Sparkles className="h-[19px] w-[19px]" aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold tracking-[-0.02em] text-white">NQraw AI</p>
-            <p className="truncate text-[11px] text-white/40">Your personal study copilot</p>
+            <p className="truncate text-sm font-semibold tracking-[-0.02em] text-white">{t("assistant.title")}</p>
+            <p className="truncate text-[11px] text-white/40">{t("assistant.subtitle")}</p>
           </div>
           <span className="mx-1 hidden h-8 w-px bg-white/[0.09] sm:block" aria-hidden="true" />
-          <p className="hidden text-[10px] font-medium uppercase tracking-[0.16em] text-white/35 md:block">BAC study space</p>
+          <p className="hidden text-[10px] font-medium uppercase tracking-[0.16em] text-white/35 md:block">{t("assistant.studySpace")}</p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {remainingToday !== null && (
             <span className="rounded-full border border-violet-300/15 bg-violet-400/[0.07] px-3 py-1.5 text-[11px] font-medium text-violet-200/80">
-              {remainingToday} requests left today
+              {t("assistant.requestsLeft", { count: remainingToday })}
             </span>
           )}
           <span className="hidden items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.025] px-3 py-1.5 text-[10px] text-white/45 sm:flex">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
-            Study mode
+            {t("assistant.studyMode")}
           </span>
         </div>
       </header>
@@ -170,10 +156,10 @@ export function AssistantPage() {
             className="flex h-10 items-center justify-center gap-2 rounded-xl border border-violet-300/25 bg-violet-400/[0.11] text-xs font-semibold text-violet-100 transition hover:border-violet-300/45 hover:bg-violet-400/[0.17] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300/60"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
-            New conversation
+            {t("assistant.newConversation")}
           </button>
 
-          <p className="mb-2 mt-8 px-2 text-[9px] font-semibold uppercase tracking-[0.19em] text-white/30">Workspace</p>
+          <p className="mb-2 mt-8 px-2 text-[9px] font-semibold uppercase tracking-[0.19em] text-white/30">{t("assistant.workspace")}</p>
           <div className="space-y-1">
             <button
               onClick={() => setTab("ask")}
@@ -181,7 +167,7 @@ export function AssistantPage() {
               className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-medium transition ${tab === "ask" ? "bg-white/[0.075] text-white" : "text-white/48 hover:bg-white/[0.04] hover:text-white/80"}`}
             >
               <MessageCircle className={`h-4 w-4 ${tab === "ask" ? "text-violet-300" : "text-white/40"}`} aria-hidden="true" />
-              AI tutor
+              {t("assistant.aiTutor")}
             </button>
             <button
               onClick={() => setTab("quiz")}
@@ -189,14 +175,14 @@ export function AssistantPage() {
               className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-medium transition ${tab === "quiz" ? "bg-white/[0.075] text-white" : "text-white/48 hover:bg-white/[0.04] hover:text-white/80"}`}
             >
               <ListChecks className={`h-4 w-4 ${tab === "quiz" ? "text-violet-300" : "text-white/40"}`} aria-hidden="true" />
-              Quiz generator
+              {t("assistant.quizGenerator")}
             </button>
           </div>
 
-          <p className="mb-2 mt-8 px-2 text-[9px] font-semibold uppercase tracking-[0.19em] text-white/30">History</p>
+          <p className="mb-2 mt-8 px-2 text-[9px] font-semibold uppercase tracking-[0.19em] text-white/30">{t("assistant.history")}</p>
           <div className="min-h-0 flex-1 space-y-1 overflow-y-auto pr-0.5">
             {conversations.length === 0 ? (
-              <p className="px-2 text-[11px] leading-5 text-white/35">Your past conversations will appear here.</p>
+              <p className="px-2 text-[11px] leading-5 text-white/35">{t("assistant.noConversations")}</p>
             ) : (
               conversations.map((conversation) => (
                 <div
@@ -210,13 +196,13 @@ export function AssistantPage() {
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[11px] font-medium text-white/70">{conversation.title}</span>
                       <span className="mt-0.5 block text-[10px] text-white/35">
-                        {conversation.turns.length} {conversation.turns.length === 1 ? "question" : "questions"}
+                        {t("assistant.questionCount", { count: conversation.turns.length })}
                       </span>
                     </span>
                   </button>
                   <button
                     onClick={() => handleDeleteConversation(conversation.id)}
-                    aria-label={`Delete conversation: ${conversation.title}`}
+                    aria-label={t("assistant.deleteConversationAria", { title: conversation.title })}
                     className="mr-1 shrink-0 rounded-lg p-1.5 text-white/0 transition hover:!text-red-300 group-hover:text-white/30"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -230,8 +216,8 @@ export function AssistantPage() {
             <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-violet-300/[0.12] text-violet-200">
               <Sparkles className="h-4 w-4" aria-hidden="true" />
             </div>
-            <p className="mt-3 text-[11px] font-semibold text-white/85">Make progress, one idea at a time.</p>
-            <p className="mt-1 text-[10px] leading-4 text-white/40">Ask follow-up questions whenever you need a clearer explanation.</p>
+            <p className="mt-3 text-[11px] font-semibold text-white/85">{t("assistant.tipTitle")}</p>
+            <p className="mt-1 text-[10px] leading-4 text-white/40">{t("assistant.tipDescription")}</p>
           </div>
         </aside>
 
@@ -242,15 +228,15 @@ export function AssistantPage() {
                 {tab === "ask" ? <Bot className="h-4 w-4" aria-hidden="true" /> : <ListChecks className="h-4 w-4" aria-hidden="true" />}
               </span>
               <div className="min-w-0">
-                <h1 className="truncate text-xs font-semibold text-white/90">{tab === "ask" ? "AI tutor" : "Quiz generator"}</h1>
-                <p className="truncate text-[10px] text-white/35">{tab === "ask" ? "Ask, explore, and understand" : "Turn your notes into practice"}</p>
+                <h1 className="truncate text-xs font-semibold text-white/90">{tab === "ask" ? t("assistant.aiTutor") : t("assistant.quizGenerator")}</h1>
+                <p className="truncate text-[10px] text-white/35">{tab === "ask" ? t("assistant.askSubtitle") : t("assistant.quizSubtitle")}</p>
               </div>
             </div>
             <div className="flex rounded-lg border border-white/[0.07] bg-black/25 p-0.5 md:hidden">
-              <button onClick={() => setTab("ask")} aria-label="AI tutor" aria-pressed={tab === "ask"} className={`rounded-md p-1.5 ${tab === "ask" ? "bg-white/[0.1] text-violet-200" : "text-white/40"}`}>
+              <button onClick={() => setTab("ask")} aria-label={t("assistant.aiTutor")} aria-pressed={tab === "ask"} className={`rounded-md p-1.5 ${tab === "ask" ? "bg-white/[0.1] text-violet-200" : "text-white/40"}`}>
                 <MessageCircle className="h-4 w-4" aria-hidden="true" />
               </button>
-              <button onClick={() => setTab("quiz")} aria-label="Quiz generator" aria-pressed={tab === "quiz"} className={`rounded-md p-1.5 ${tab === "quiz" ? "bg-white/[0.1] text-violet-200" : "text-white/40"}`}>
+              <button onClick={() => setTab("quiz")} aria-label={t("assistant.quizGenerator")} aria-pressed={tab === "quiz"} className={`rounded-md p-1.5 ${tab === "quiz" ? "bg-white/[0.1] text-violet-200" : "text-white/40"}`}>
                 <ListChecks className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
@@ -264,30 +250,34 @@ export function AssistantPage() {
                     <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-[17px] border border-violet-200/[0.18] bg-gradient-to-br from-violet-300/[0.17] to-indigo-500/[0.11] text-violet-100 shadow-[0_10px_42px_-22px_rgba(139,92,246,0.8)]">
                       <Sparkles className="h-5 w-5" aria-hidden="true" />
                     </div>
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.21em] text-violet-200/75">Your personal study copilot</p>
-                    <h2 className="mt-3 max-w-2xl text-[32px] font-semibold leading-[1.08] tracking-[-0.045em] text-white sm:text-[42px]">
-                      What can I help you <span className="bg-gradient-to-r from-violet-200 via-indigo-200 to-blue-200 bg-clip-text text-transparent">understand?</span>
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.21em] text-violet-200/75">{t("assistant.subtitle")}</p>
+                    <h2 className="mt-3 max-w-2xl bg-gradient-to-r from-violet-200 via-indigo-200 to-blue-200 bg-clip-text text-[32px] font-semibold leading-[1.08] tracking-[-0.045em] text-transparent sm:text-[42px]">
+                      {t("assistant.heroTitle")}
                     </h2>
                     <p className="mt-4 max-w-xl text-sm leading-6 text-white/45 sm:text-[15px]">
-                      Ask about your BAC subjects, get a concept explained, or work through a problem at your own pace.
+                      {t("assistant.heroDescription")}
                     </p>
 
                     <div className="mt-8 grid gap-2.5 sm:grid-cols-2">
-                      {PROMPT_SUGGESTIONS.map(({ icon: Icon, title, prompt }) => (
-                        <button
-                          key={title}
-                          onClick={() => setQuestion(prompt)}
-                          className="group flex min-h-[72px] items-center gap-3 rounded-2xl border border-white/[0.075] bg-white/[0.025] px-3.5 py-3 text-left transition hover:border-violet-300/25 hover:bg-violet-300/[0.055] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300/60 sm:px-4"
-                        >
-                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-violet-300/[0.12] bg-violet-300/[0.07] text-violet-200/80 transition group-hover:text-violet-100">
-                            <Icon className="h-4 w-4" aria-hidden="true" />
-                          </span>
-                          <span className="min-w-0">
-                            <span className="block text-xs font-medium text-white/80">{title}</span>
-                            <span className="mt-1 block text-[10px] leading-4 text-white/35">{prompt}</span>
-                          </span>
-                        </button>
-                      ))}
+                      {PROMPT_SUGGESTIONS.map(({ icon: Icon, key }) => {
+                        const title = t(`assistant.suggestions.${key}Title`);
+                        const prompt = t(`assistant.suggestions.${key}Prompt`);
+                        return (
+                          <button
+                            key={key}
+                            onClick={() => setQuestion(prompt)}
+                            className="group flex min-h-[72px] items-center gap-3 rounded-2xl border border-white/[0.075] bg-white/[0.025] px-3.5 py-3 text-left transition hover:border-violet-300/25 hover:bg-violet-300/[0.055] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300/60 sm:px-4"
+                          >
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-violet-300/[0.12] bg-violet-300/[0.07] text-violet-200/80 transition group-hover:text-violet-100">
+                              <Icon className="h-4 w-4" aria-hidden="true" />
+                            </span>
+                            <span className="min-w-0">
+                              <span className="block text-xs font-medium text-white/80">{title}</span>
+                              <span className="mt-1 block text-[10px] leading-4 text-white/35">{prompt}</span>
+                            </span>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 ) : (
@@ -326,7 +316,7 @@ export function AssistantPage() {
                         </span>
                         <div className="flex items-center gap-2 rounded-2xl rounded-tl-md border border-white/[0.07] bg-white/[0.035] px-4 py-3.5 text-xs text-white/45">
                           <span className="flex gap-1" aria-hidden="true"><i className="h-1.5 w-1.5 animate-pulse rounded-full bg-violet-300" /><i className="h-1.5 w-1.5 animate-pulse rounded-full bg-violet-300 [animation-delay:150ms]" /><i className="h-1.5 w-1.5 animate-pulse rounded-full bg-violet-300 [animation-delay:300ms]" /></span>
-                          Thinking through it
+                          {t("assistant.thinking")}
                         </div>
                       </div>
                     )}
@@ -353,23 +343,23 @@ export function AssistantPage() {
                         }
                       }}
                       rows={2}
-                      placeholder="Message your study assistant..."
-                      aria-label="Message your study assistant"
+                      placeholder={t("assistant.inputPlaceholder")}
+                      aria-label={t("assistant.inputAriaLabel")}
                       className="block max-h-36 min-h-[54px] w-full resize-y border-0 bg-transparent px-3 py-2 text-sm leading-6 text-white outline-none placeholder:text-white/30 focus:ring-0"
                     />
                     <div className="flex items-center justify-between gap-3 px-1 pb-0.5">
-                      <p className="pl-2 text-[9px] text-white/30 sm:text-[10px]">Enter to send <span className="text-white/15">·</span> Shift + Enter for a new line</p>
+                      <p className="pl-2 text-[9px] text-white/30 sm:text-[10px]">{t("assistant.sendHint")} <span className="text-white/15">·</span> {t("assistant.sendHintShift")}</p>
                       <button
                         onClick={handleAsk}
                         disabled={ask.isPending || !question.trim()}
-                        aria-label={ask.isPending ? "Assistant is thinking" : "Send message"}
+                        aria-label={ask.isPending ? t("assistant.thinkingAria") : t("assistant.sendAria")}
                         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-300 to-indigo-500 text-white shadow-[0_6px_20px_-10px_rgba(139,92,246,0.9)] transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200/70 disabled:cursor-not-allowed disabled:opacity-35"
                       >
                         <ArrowUp className="h-[18px] w-[18px]" aria-hidden="true" />
                       </button>
                     </div>
                   </div>
-                  <p className="mt-2 text-center text-[9px] text-white/25 sm:text-[10px]">AI can make mistakes. Check important information against your course materials.</p>
+                  <p className="mt-2 text-center text-[9px] text-white/25 sm:text-[10px]">{t("assistant.disclaimer")}</p>
                 </div>
               </div>
             </>
@@ -377,23 +367,23 @@ export function AssistantPage() {
             <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-7 sm:py-7 lg:px-10">
               <div className="mx-auto max-w-[900px]">
                 <div className="mb-6 max-w-2xl">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.21em] text-violet-200/75">Active recall</p>
-                  <h2 className="mt-2 text-2xl font-semibold tracking-[-0.04em] text-white sm:text-3xl">Turn your notes into practice.</h2>
-                  <p className="mt-2 text-sm leading-6 text-white/45">Paste a lesson or a set of notes and build a quiz to check your understanding.</p>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.21em] text-violet-200/75">{t("assistant.quiz.eyebrow")}</p>
+                  <h2 className="mt-2 text-2xl font-semibold tracking-[-0.04em] text-white sm:text-3xl">{t("assistant.quiz.title")}</h2>
+                  <p className="mt-2 text-sm leading-6 text-white/45">{t("assistant.quiz.description")}</p>
                 </div>
 
                 <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_230px]">
                   <div className="rounded-2xl border border-white/[0.08] bg-white/[0.025] p-3.5 sm:rounded-[22px] sm:p-4">
                     <label htmlFor="assistant-source" className="mb-2.5 flex items-center gap-2 text-xs font-medium text-white/75">
                       <FileText className="h-4 w-4 text-violet-300" aria-hidden="true" />
-                      Study material
+                      {t("assistant.quiz.studyMaterialLabel")}
                     </label>
                     <textarea
                       id="assistant-source"
                       value={sourceText}
                       onChange={(e) => setSourceText(e.target.value)}
                       rows={9}
-                      placeholder="Paste a chapter, your notes, or any passage you want to be quizzed on..."
+                      placeholder={t("assistant.quiz.sourcePlaceholder")}
                       className="w-full resize-y rounded-xl border border-white/[0.07] bg-[#0b0b10] px-3.5 py-3 text-sm leading-6 text-white outline-none placeholder:text-white/28 focus:border-violet-300/35 focus:ring-2 focus:ring-violet-300/[0.08] sm:px-4"
                     />
                     {generateQcm.isError && (
@@ -407,8 +397,8 @@ export function AssistantPage() {
                     <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-300/[0.09] text-violet-200">
                       <ListChecks className="h-5 w-5" aria-hidden="true" />
                     </span>
-                    <p className="mt-4 text-sm font-semibold text-white/85">Quiz settings</p>
-                    <p className="mt-1 text-xs leading-5 text-white/40">Choose how many questions to generate.</p>
+                    <p className="mt-4 text-sm font-semibold text-white/85">{t("assistant.quiz.settingsTitle")}</p>
+                    <p className="mt-1 text-xs leading-5 text-white/40">{t("assistant.quiz.settingsDescription")}</p>
                     <div className="mt-4 grid grid-cols-4 gap-1.5">
                       {QUESTION_COUNT_OPTIONS.map((count) => (
                         <button
@@ -427,7 +417,7 @@ export function AssistantPage() {
                       className="mt-auto flex min-h-10 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-400 to-indigo-500 px-4 py-2 text-xs font-semibold text-white shadow-[0_8px_24px_-14px_rgba(139,92,246,0.85)] transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200/70 disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                      {generateQcm.isPending ? "Creating your quiz..." : "Generate quiz"}
+                      {generateQcm.isPending ? t("assistant.quiz.generating") : t("assistant.quiz.generate")}
                     </button>
                   </div>
                 </div>
@@ -436,10 +426,10 @@ export function AssistantPage() {
                   <div className="mt-6 space-y-3">
                     <div className="flex items-center justify-between gap-3">
                       <div>
-                        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-violet-200/70">Your practice set</p>
-                        <h3 className="mt-1 text-base font-semibold text-white">{quiz.length} questions</h3>
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-violet-200/70">{t("assistant.quiz.practiceSet")}</p>
+                        <h3 className="mt-1 text-base font-semibold text-white">{t("assistant.questionCount", { count: quiz.length })}</h3>
                       </div>
-                      <button onClick={() => { setQuiz(null); setAnswers({}); }} className="rounded-lg px-3 py-2 text-[11px] font-medium text-white/45 transition hover:bg-white/[0.05] hover:text-white/80">Clear results</button>
+                      <button onClick={() => { setQuiz(null); setAnswers({}); }} className="rounded-lg px-3 py-2 text-[11px] font-medium text-white/45 transition hover:bg-white/[0.05] hover:text-white/80">{t("assistant.quiz.clearResults")}</button>
                     </div>
                     {quiz.map((item, questionIndex) => {
                       const selected = answers[questionIndex];
@@ -465,8 +455,8 @@ export function AssistantPage() {
                                   className={`flex w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left text-xs leading-5 transition ${optionStyle}`}
                                 >
                                   <span className="min-w-0"><Markdown text={option} /></span>
-                                  {answered && correct && <Check className="h-4 w-4 shrink-0" aria-label="Correct answer" />}
-                                  {answered && selectedOption && !correct && <X className="h-4 w-4 shrink-0" aria-label="Incorrect answer" />}
+                                  {answered && correct && <Check className="h-4 w-4 shrink-0" aria-label={t("assistant.quiz.correctAnswer")} />}
+                                  {answered && selectedOption && !correct && <X className="h-4 w-4 shrink-0" aria-label={t("assistant.quiz.incorrectAnswer")} />}
                                 </button>
                               );
                             })}

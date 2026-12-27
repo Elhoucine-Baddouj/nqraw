@@ -1,21 +1,37 @@
 import { useState, type FormEvent, type ReactNode } from "react";
-import { ArrowRight, CalendarClock, CalendarDays, ListChecks, Plus, Trash2 } from "lucide-react";
+import { ArrowRight, CalendarClock, CalendarDays, Plus, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { SUBJECTS, SUBJECT_LABELS } from "@bac/shared";
+import { isRtlLanguage } from "../../lib/i18n";
 import { StudentPageHeader } from "../student-shell/StudentPageHeader";
 import { type PlanningBlockType, usePlannerStore } from "./plannerStore";
 import { type ScheduleSessionType, useScheduleStore } from "./scheduleStore";
 
 const BLOCK_TYPES: PlanningBlockType[] = ["Deep work", "Lesson", "Practice", "Review", "Break", "Exam"];
 const SESSION_TYPES: ScheduleSessionType[] = ["Course", "Soutien", "Study", "Other"];
+/** Les valeurs stockées (type union / persistées) restent en anglais — seul le libellé affiché est traduit. */
+const BLOCK_TYPE_I18N_KEY: Record<PlanningBlockType, string> = {
+  "Deep work": "planner.addBlock.types.Deep work",
+  Lesson: "planner.addBlock.types.Lesson",
+  Practice: "planner.addBlock.types.Practice",
+  Review: "planner.addBlock.types.Review",
+  Break: "planner.addBlock.types.Break",
+  Exam: "planner.addBlock.types.Exam",
+};
+const SESSION_TYPE_I18N_KEY: Record<ScheduleSessionType, string> = {
+  Course: "planner.weeklySchedule.types.Course",
+  Soutien: "planner.weeklySchedule.types.Soutien",
+  Study: "planner.weeklySchedule.types.Study",
+  Other: "planner.weeklySchedule.types.Other",
+};
 const DAYS_OF_WEEK = [
-  { value: 1, label: "Mon" },
-  { value: 2, label: "Tue" },
-  { value: 3, label: "Wed" },
-  { value: 4, label: "Thu" },
-  { value: 5, label: "Fri" },
-  { value: 6, label: "Sat" },
-  { value: 0, label: "Sun" },
+  { value: 1, key: "mon" },
+  { value: 2, key: "tue" },
+  { value: 3, key: "wed" },
+  { value: 4, key: "thu" },
+  { value: 5, key: "fri" },
+  { value: 6, key: "sat" },
+  { value: 0, key: "sun" },
 ] as const;
 const fieldClass =
   "w-full rounded-xl border border-white/[0.08] bg-[#101010] px-3 py-2.5 text-sm text-white outline-none transition placeholder:text-white/30 focus:border-violet-400/40 focus:ring-2 focus:ring-violet-400/15";
@@ -42,17 +58,17 @@ function Field({ label, htmlFor, className, children }: { label: string; htmlFor
 }
 
 export function PlannerPage() {
-  const { i18n } = useTranslation();
-  const { blocks, tasks, addBlock, removeBlock, toggleTask, removeTask } = usePlannerStore();
+  const { t, i18n } = useTranslation();
+  const { blocks, addBlock, removeBlock } = usePlannerStore();
   const now = new Date();
   const dayLabel = new Intl.DateTimeFormat(i18n.resolvedLanguage, { weekday: "short" }).format(now).replace(".", "").toUpperCase();
   const monthLabel = new Intl.DateTimeFormat(i18n.resolvedLanguage, { month: "short" }).format(now).replace(".", "").toUpperCase();
 
   return (
     <div className="space-y-3.5 sm:space-y-4">
-      <StudentPageHeader eyebrow="Your day" title="Planner" action={
+      <StudentPageHeader eyebrow={t("planner.eyebrow")} title={t("planner.title")} action={
         <button onClick={() => document.getElementById("planning-date")?.focus()} className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-white/85 hover:text-white">
-          Today <ArrowRight className="h-3.5 w-3.5 text-violet-300" aria-hidden="true" />
+          {t("planner.today")} <ArrowRight className="h-3.5 w-3.5 text-violet-300" aria-hidden="true" />
         </button>
       } />
       <div className="flex min-h-[76px] items-center justify-between rounded-[18px] border border-white/[0.08] bg-[#09090f] px-4 py-3 sm:px-5">
@@ -67,12 +83,12 @@ export function PlannerPage() {
       <AddStudyBlockCard onAdd={addBlock} />
       <WeeklyScheduleCard />
       <YourBlocksSection blocks={blocks} onRemove={removeBlock} />
-      <TasksSection tasks={tasks} onToggle={toggleTask} onRemove={removeTask} />
     </div>
   );
 }
 
 function AddStudyBlockCard({ onAdd }: { onAdd: ReturnType<typeof usePlannerStore.getState>["addBlock"] }) {
+  const { t } = useTranslation();
   const [title, setTitle] = useState("");
   const [subject, setSubject] = useState("");
   const [type, setType] = useState<PlanningBlockType>("Deep work");
@@ -84,13 +100,14 @@ function AddStudyBlockCard({ onAdd }: { onAdd: ReturnType<typeof usePlannerStore
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!title.trim() || !date) return;
+    if (isExam && !startTime) return;
     if (!isExam && (!startTime || !endTime)) return;
     onAdd({
       title: title.trim(),
       subject: subject.trim(),
       type,
       date,
-      startTime: isExam ? "" : startTime,
+      startTime,
       endTime: isExam ? "" : endTime,
     });
     setTitle("");
@@ -106,26 +123,26 @@ function AddStudyBlockCard({ onAdd }: { onAdd: ReturnType<typeof usePlannerStore
           <Plus className="h-5 w-5" aria-hidden="true" />
         </span>
         <div className="min-w-0">
-          <h2 className="truncate text-base font-semibold tracking-tight text-white">Add a study block</h2>
-          <p className="mt-0.5 text-xs leading-5 text-white/45">Turn your intention into a date, time, and place.</p>
+          <h2 className="truncate text-base font-semibold tracking-tight text-white">{t("planner.addBlock.title")}</h2>
+          <p className="mt-0.5 text-xs leading-5 text-white/45">{t("planner.addBlock.subtitle")}</p>
         </div>
       </div>
 
       <form onSubmit={submit} className="mt-5 space-y-3">
-        <Field label={isExam ? "Exam title" : "What are you studying?"} htmlFor="block-title">
+        <Field label={isExam ? t("planner.addBlock.examTitleLabel") : t("planner.addBlock.studyTitleLabel")} htmlFor="block-title">
           <input
             id="block-title"
             value={title}
             onChange={(event) => setTitle(event.target.value)}
-            placeholder={isExam ? "e.g. Math final exam" : "e.g. Algebra exercises"}
+            placeholder={isExam ? t("planner.addBlock.examTitlePlaceholder") : t("planner.addBlock.studyTitlePlaceholder")}
             className={fieldClass}
           />
         </Field>
 
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Subject" htmlFor="block-subject">
+          <Field label={t("planner.addBlock.subjectLabel")} htmlFor="block-subject">
             <select id="block-subject" value={subject} onChange={(event) => setSubject(event.target.value)} className={fieldClass}>
-              <option value="">General</option>
+              <option value="">{t("planner.general")}</option>
               {SUBJECTS.map((item) => (
                 <option key={item} value={SUBJECT_LABELS[item]}>
                   {SUBJECT_LABELS[item]}
@@ -133,34 +150,38 @@ function AddStudyBlockCard({ onAdd }: { onAdd: ReturnType<typeof usePlannerStore
               ))}
             </select>
           </Field>
-          <Field label="Type" htmlFor="block-type">
+          <Field label={t("planner.addBlock.typeLabel")} htmlFor="block-type">
             <select id="block-type" value={type} onChange={(event) => setType(event.target.value as PlanningBlockType)} className={fieldClass}>
               {BLOCK_TYPES.map((blockType) => (
                 <option key={blockType} value={blockType}>
-                  {blockType}
+                  {t(BLOCK_TYPE_I18N_KEY[blockType])}
                 </option>
               ))}
             </select>
           </Field>
         </div>
 
-        <Field label={isExam ? "Exam date" : "Day, month, and year"} htmlFor="planning-date">
-          <input id="planning-date" type="date" value={date} onChange={(event) => setDate(event.target.value)} className={fieldClass} />
+        <Field label={isExam ? t("planner.addBlock.examDateLabel") : t("planner.addBlock.dateLabel")} htmlFor="planning-date">
+          <input id="planning-date" type="date" lang="en" value={date} onChange={(event) => setDate(event.target.value)} className={fieldClass} />
         </Field>
 
-        {!isExam && (
+        {isExam ? (
+          <Field label={t("planner.addBlock.examTimeLabel")} htmlFor="block-exam-time">
+            <input id="block-exam-time" type="time" lang="en" value={startTime} onChange={(event) => setStartTime(event.target.value)} className={fieldClass} />
+          </Field>
+        ) : (
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Starts" htmlFor="block-start">
-              <input id="block-start" type="time" value={startTime} onChange={(event) => setStartTime(event.target.value)} className={fieldClass} />
+            <Field label={t("planner.addBlock.startsLabel")} htmlFor="block-start">
+              <input id="block-start" type="time" lang="en" value={startTime} onChange={(event) => setStartTime(event.target.value)} className={fieldClass} />
             </Field>
-            <Field label="Ends" htmlFor="block-end">
-              <input id="block-end" type="time" value={endTime} onChange={(event) => setEndTime(event.target.value)} className={fieldClass} />
+            <Field label={t("planner.addBlock.endsLabel")} htmlFor="block-end">
+              <input id="block-end" type="time" lang="en" value={endTime} onChange={(event) => setEndTime(event.target.value)} className={fieldClass} />
             </Field>
           </div>
         )}
 
         <button type="submit" className={`${primaryButtonClass} w-full`}>
-          <Plus className="h-4 w-4" aria-hidden="true" /> {isExam ? "Add exam" : "Add to planner"}
+          <Plus className="h-4 w-4" aria-hidden="true" /> {isExam ? t("planner.addBlock.addExam") : t("planner.addBlock.addToPlanner")}
         </button>
       </form>
     </section>
@@ -168,6 +189,8 @@ function AddStudyBlockCard({ onAdd }: { onAdd: ReturnType<typeof usePlannerStore
 }
 
 function WeeklyScheduleCard() {
+  const { t, i18n } = useTranslation();
+  const isRtl = isRtlLanguage(i18n.resolvedLanguage);
   const { slots, addSlot, removeSlot } = useScheduleStore();
   const [title, setTitle] = useState("");
   const [subject, setSubject] = useState("");
@@ -193,20 +216,20 @@ function WeeklyScheduleCard() {
           <CalendarClock className="h-5 w-5" aria-hidden="true" />
         </span>
         <div className="min-w-0">
-          <h2 className="truncate text-base font-semibold tracking-tight text-white">Weekly schedule</h2>
-          <p className="mt-0.5 text-xs leading-5 text-white/45">Set up a recurring timetable — classes, study time, or tutoring (soutien).</p>
+          <h2 className="truncate text-base font-semibold tracking-tight text-white">{t("planner.weeklySchedule.title")}</h2>
+          <p className="mt-0.5 text-xs leading-5 text-white/45">{t("planner.weeklySchedule.subtitle")}</p>
         </div>
       </div>
 
       <form onSubmit={submit} className="mt-5 space-y-3">
-        <Field label="Session title" htmlFor="slot-title">
-          <input id="slot-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Math class" className={fieldClass} />
+        <Field label={t("planner.weeklySchedule.sessionTitleLabel")} htmlFor="slot-title">
+          <input id="slot-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder={t("planner.weeklySchedule.sessionTitlePlaceholder")} className={fieldClass} />
         </Field>
 
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Subject" htmlFor="slot-subject">
+          <Field label={t("planner.weeklySchedule.subjectLabel")} htmlFor="slot-subject">
             <select id="slot-subject" value={subject} onChange={(event) => setSubject(event.target.value)} className={fieldClass}>
-              <option value="">General</option>
+              <option value="">{t("planner.general")}</option>
               {SUBJECTS.map((item) => (
                 <option key={item} value={SUBJECT_LABELS[item]}>
                   {SUBJECT_LABELS[item]}
@@ -214,54 +237,54 @@ function WeeklyScheduleCard() {
               ))}
             </select>
           </Field>
-          <Field label="Type" htmlFor="slot-type">
+          <Field label={t("planner.weeklySchedule.typeLabel")} htmlFor="slot-type">
             <select id="slot-type" value={type} onChange={(event) => setType(event.target.value as ScheduleSessionType)} className={fieldClass}>
               {SESSION_TYPES.map((sessionType) => (
                 <option key={sessionType} value={sessionType}>
-                  {sessionType}
+                  {t(SESSION_TYPE_I18N_KEY[sessionType])}
                 </option>
               ))}
             </select>
           </Field>
         </div>
 
-        <Field label="Day of the week" htmlFor="slot-day">
+        <Field label={t("planner.weeklySchedule.dayLabel")} htmlFor="slot-day">
           <select id="slot-day" value={dayOfWeek} onChange={(event) => setDayOfWeek(Number(event.target.value))} className={fieldClass}>
             {DAYS_OF_WEEK.map((day) => (
               <option key={day.value} value={day.value}>
-                {day.label}
+                {t(`schedule.days.${day.key}`)}
               </option>
             ))}
           </select>
         </Field>
 
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Starts" htmlFor="slot-start">
-            <input id="slot-start" type="time" value={startTime} onChange={(event) => setStartTime(event.target.value)} className={fieldClass} />
+          <Field label={t("planner.weeklySchedule.startsLabel")} htmlFor="slot-start">
+            <input id="slot-start" type="time" lang="en" value={startTime} onChange={(event) => setStartTime(event.target.value)} className={fieldClass} />
           </Field>
-          <Field label="Ends" htmlFor="slot-end">
-            <input id="slot-end" type="time" value={endTime} onChange={(event) => setEndTime(event.target.value)} className={fieldClass} />
+          <Field label={t("planner.weeklySchedule.endsLabel")} htmlFor="slot-end">
+            <input id="slot-end" type="time" lang="en" value={endTime} onChange={(event) => setEndTime(event.target.value)} className={fieldClass} />
           </Field>
         </div>
 
         <button type="submit" className={`${primaryButtonClass} w-full`}>
-          <Plus className="h-4 w-4" aria-hidden="true" /> Add to schedule
+          <Plus className="h-4 w-4" aria-hidden="true" /> {t("planner.weeklySchedule.addToSchedule")}
         </button>
       </form>
 
       {slots.length === 0 ? (
         <div className="mt-5">
-          <EmptyCard icon={CalendarClock} title="No weekly sessions yet" description="Add classes, study time, or tutoring sessions to build your timetable." />
+          <EmptyCard icon={CalendarClock} title={t("planner.weeklySchedule.emptyTitle")} description={t("planner.weeklySchedule.emptyDescription")} />
         </div>
       ) : (
-        <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-7">
+        <div dir={isRtl ? "rtl" : "ltr"} className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-7">
           {DAYS_OF_WEEK.map((day) => {
             const daySlots = slots
               .filter((slot) => slot.dayOfWeek === day.value)
               .sort((a, b) => a.startTime.localeCompare(b.startTime));
             return (
               <div key={day.value} className="rounded-xl border border-white/[0.07] bg-black p-2.5">
-                <p className="mb-2 text-center text-[9px] font-bold uppercase tracking-[0.14em] text-white/50">{day.label}</p>
+                <p className="mb-2 text-center text-[9px] font-bold uppercase tracking-[0.14em] text-white/50">{t(`schedule.days.${day.key}`)}</p>
                 {daySlots.length === 0 ? (
                   <p className="text-center text-[10px] text-white/25">—</p>
                 ) : (
@@ -276,7 +299,7 @@ function WeeklyScheduleCard() {
                         }`}
                       >
                         <span className="block truncate pr-4 font-semibold">{slot.title}</span>
-                        <span className="mt-0.5 block text-white/45">{slot.startTime}-{slot.endTime}</span>
+                        <span dir="ltr" className="mt-0.5 block tabular-nums text-white/45">{slot.startTime}-{slot.endTime}</span>
                         <button
                           onClick={() => removeSlot(slot.id)}
                           aria-label={`Delete ${slot.title}`}
@@ -304,13 +327,14 @@ function YourBlocksSection({
   blocks: ReturnType<typeof usePlannerStore.getState>["blocks"];
   onRemove: (id: string) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <section>
-      <SectionLabel>Up next</SectionLabel>
-      <h2 className="mb-3 text-base font-semibold tracking-tight text-white">Your blocks</h2>
+      <SectionLabel>{t("planner.yourBlocks.sectionLabel")}</SectionLabel>
+      <h2 className="mb-3 text-base font-semibold tracking-tight text-white">{t("planner.yourBlocks.title")}</h2>
 
       {blocks.length === 0 ? (
-        <EmptyCard icon={CalendarDays} title="Nothing planned yet" description="A small plan makes starting much easier." />
+        <EmptyCard icon={CalendarDays} title={t("planner.yourBlocks.emptyTitle")} description={t("planner.yourBlocks.emptyDescription")} />
       ) : (
         <ul className="space-y-2">
           {blocks.map((block) => (
@@ -321,48 +345,19 @@ function YourBlocksSection({
                 </span>
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-medium text-white/90">{block.title}</span>
-                  <span className="mt-0.5 block truncate text-[10px] uppercase tracking-[0.12em] text-white/40">{block.subject || "General"} / {block.type} / {block.date}</span>
+                  <span className="mt-0.5 block truncate text-[10px] uppercase tracking-[0.12em] text-white/40">
+                    {block.subject || t("planner.general")} / {t(BLOCK_TYPE_I18N_KEY[block.type])} / {block.date}
+                  </span>
                 </span>
               </div>
               <div className="flex shrink-0 items-center gap-2">
-                {block.startTime && block.endTime && (
-                  <span className="rounded-lg border border-white/[0.08] bg-white/[0.025] px-2.5 py-1.5 text-[11px] tabular-nums text-white/60">{block.startTime} - {block.endTime}</span>
+                {block.startTime && (
+                  <span dir="ltr" className="rounded-lg border border-white/[0.08] bg-white/[0.025] px-2.5 py-1.5 text-[11px] tabular-nums text-white/60">
+                    {block.endTime ? `${block.startTime} - ${block.endTime}` : block.startTime}
+                  </span>
                 )}
-                <button onClick={() => onRemove(block.id)} aria-label={`Delete ${block.title}`} className="rounded-lg p-1.5 text-white/35 transition hover:bg-red-400/10 hover:text-red-300"><Trash2 className="h-4 w-4" /></button>
+                <button onClick={() => onRemove(block.id)} aria-label={t("planner.yourBlocks.deleteAria", { title: block.title })} className="rounded-lg p-1.5 text-white/35 transition hover:bg-red-400/10 hover:text-red-300"><Trash2 className="h-4 w-4" /></button>
               </div>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
-function TasksSection({
-  tasks,
-  onToggle,
-  onRemove,
-}: {
-  tasks: ReturnType<typeof usePlannerStore.getState>["tasks"];
-  onToggle: (id: string) => void;
-  onRemove: (id: string) => void;
-}) {
-  return (
-    <section>
-      <SectionLabel>Small wins add up</SectionLabel>
-      <h2 className="mb-3 text-base font-semibold tracking-tight text-white">Tasks</h2>
-
-      {tasks.length === 0 ? (
-        <EmptyCard icon={ListChecks} title="No tasks yet" description="Your task list will appear here when you add items." />
-      ) : (
-        <ul className="space-y-2">
-          {tasks.map((task) => (
-            <li key={task.id} className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.07] bg-black px-3.5 py-3 text-sm">
-              <label className="flex min-w-0 items-center gap-3">
-                <input type="checkbox" checked={task.done} onChange={() => onToggle(task.id)} />
-                <span className={`truncate ${task.done ? "text-white/40 line-through" : "text-white/90"}`}>{task.title}</span>
-              </label>
-              <button onClick={() => onRemove(task.id)} aria-label={`Delete ${task.title}`} className="rounded-lg p-1.5 text-white/35 transition hover:bg-red-400/10 hover:text-red-300"><Trash2 className="h-4 w-4" /></button>
             </li>
           ))}
         </ul>

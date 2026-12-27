@@ -6,7 +6,7 @@ import { useNotesStore } from "../notes/notesStore";
 
 export interface SearchResult {
   id: string;
-  kind: "subject" | "task" | "block" | "note";
+  kind: "subject" | "block" | "note";
   label: string;
   hint: string;
   onSelect: () => void;
@@ -21,7 +21,7 @@ const MAX_RESULTS = 8;
  */
 export function useHomeSearch(query: string): SearchResult[] {
   const navigate = useNavigate();
-  const { blocks, tasks } = usePlannerStore();
+  const { blocks } = usePlannerStore();
   const { currentNote, archive } = useNotesStore();
 
   return useMemo(() => {
@@ -55,18 +55,6 @@ export function useHomeSearch(query: string): SearchResult[] {
       }
     }
 
-    for (const task of tasks) {
-      if (includes(task.title)) {
-        results.push({
-          id: `task-${task.id}`,
-          kind: "task",
-          label: task.title,
-          hint: "Task",
-          onSelect: () => navigate("/planner"),
-        });
-      }
-    }
-
     if (currentNote && includes(currentNote)) {
       results.push({
         id: "note-current",
@@ -89,5 +77,5 @@ export function useHomeSearch(query: string): SearchResult[] {
     }
 
     return results.slice(0, MAX_RESULTS);
-  }, [query, navigate, blocks, tasks, currentNote, archive]);
+  }, [query, navigate, blocks, currentNote, archive]);
 }

@@ -14,6 +14,16 @@ body {
   color-scheme: dark;
 }
 
+/* Le suivi de lettres (tracking) force des espaces égaux entre caractères, ce qui casse les
+ * formes jointes de l'écriture arabe (cursive) — des libellés comme les jours de la semaine
+ * paraissent alors mal écrits/décousus. On neutralise tracking et majuscules forcées partout
+ * dès que la langue de l'appli est l'arabe (classe posée sur <html> par lib/i18n.ts). */
+.font-arabic,
+.font-arabic * {
+  letter-spacing: normal !important;
+  text-transform: none !important;
+}
+
 * {
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.22) transparent;

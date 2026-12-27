@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import {
+  AlarmClock,
   ArrowRight,
   ArrowUpRight,
   CalendarDays,
@@ -13,8 +14,9 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
+import { isRtlLanguage } from "../../lib/i18n";
 import { useStudentMe } from "../auth/useAuth";
-import { usePlannerStore } from "../planner/plannerStore";
+import { type PlanningBlock, usePlannerStore } from "../planner/plannerStore";
 import { type ScheduleSlot, useScheduleStore } from "../planner/scheduleStore";
 import { usePdfProgressStore } from "../program/pdfProgressStore";
 import { StudyStatsSection } from "../stats/StudyStatsSection";
@@ -28,7 +30,7 @@ const QUICK_TOOLS = [
 ] as const;
 
 /** Index = Date#getDay() (0 = dimanche .. 6 = samedi). */
-const DAY_SHORT_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const DAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
 /** Lundi en premier, dimanche en dernier — ordre d'affichage d'un emploi du temps classique. */
 const DAY_ROWS = [1, 2, 3, 4, 5, 6, 0];
 const HOUR_COLUMN_WIDTH = 64;
@@ -41,55 +43,104 @@ function parseTimeToMinutes(time: string): number {
   return (hours || 0) * 60 + (minutes || 0);
 }
 
+/** Position physique (depuis la gauche de la piste horaire) d'un point exprimé en pixels "chronologiques"
+ * (0 = début de la plage affichée). En arabe (RTL), on inverse nous-mêmes cette position — plutôt que de
+ * s'appuyer sur `dir` pour un positionnement absolu, qui reste toujours physique — afin que l'axe horaire
+ * se lise bien de droite à gauche, aux côtés des heures et des blocs qui restent alignés entre eux. */
+function mirroredLeft(chronologicalLeft: number, trackWidth: number, isRtl: boolean): number {
+  return isRtl ? trackWidth - chronologicalLeft : chronologicalLeft;
+}
+
 /** Vrai emploi du temps : les jours en lignes, un axe horaire partagé en colonnes — chaque séance
  * est positionnée/dimensionnée en pixels selon son heure réelle, pas listée comme une simple carte. */
 function WeeklyScheduleGrid({ slots }: { slots: ScheduleSlot[] }) {
+  const { t, i18n } = useTranslation();
+  const isRtl = isRtlLanguage(i18n.resolvedLanguage);
+  // Les noms de jours arabes complets ("الأربعاء"...) sont bien plus larges que les abréviations
+  // latines ("Wed") : la colonne des jours doit s'élargir en conséquence, sinon le texte déborde.
+  const dayLabelWidth = isRtl ? 84 : DAY_LABEL_WIDTH;
   const times = slots.flatMap((slot) => [parseTimeToMinutes(slot.startTime), parseTimeToMinutes(slot.endTime)]);
   const rangeStartHour = times.length ? Math.floor(Math.min(...times) / 60) : DEFAULT_RANGE_START_HOUR;
   const rangeEndHour = times.length ? Math.max(Math.ceil(Math.max(...times) / 60), rangeStartHour + 1) : DEFAULT_RANGE_END_HOUR;
   const hourSpan = rangeEndHour - rangeStartHour;
-  const hours = Array.from({ length: hourSpan }, (_, index) => rangeStartHour + index);
   const trackWidth = hourSpan * HOUR_COLUMN_WIDTH;
+  // Un repère par limite d'heure (hourSpan + 1), pas un par colonne : l'étiquette "08:00" est
+  // ancrée exactement sur le trait vertical qui marque 8h, plutôt que centrée dans une case —
+  // on peut donc lire une séance "8:00 à 10:00" directement sur les repères, sans approximation.
+  const ticks = Array.from({ length: hourSpan + 1 }, (_, index) => rangeStartHour + index);
+
+  const now = new Date();
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  const nowDay = now.getDay();
+  const showNowLine = nowMinutes >= rangeStartHour * 60 && nowMinutes <= rangeEndHour * 60;
+  const nowLeft = mirroredLeft(((nowMinutes - rangeStartHour * 60) / 60) * HOUR_COLUMN_WIDTH, trackWidth, isRtl);
 
   return (
-    <div className="overflow-x-auto">
-      <div style={{ width: DAY_LABEL_WIDTH + trackWidth }}>
+    <div dir={isRtl ? "rtl" : "ltr"} className="overflow-x-auto">
+      <div style={{ width: dayLabelWidth + trackWidth }}>
         <div className="flex">
-          <div style={{ width: DAY_LABEL_WIDTH }} className="shrink-0" />
-          {hours.map((hour) => (
-            <div key={hour} style={{ width: HOUR_COLUMN_WIDTH }} className="shrink-0 pb-1.5 text-center text-[9px] font-semibold text-white/40">
-              {String(hour).padStart(2, "0")}:00
-            </div>
-          ))}
+          <div style={{ width: dayLabelWidth }} className="shrink-0" />
+          <div className="relative shrink-0" style={{ width: trackWidth, height: 16 }}>
+            {ticks.map((hour, index) => {
+              const pos = mirroredLeft(index * HOUR_COLUMN_WIDTH, trackWidth, isRtl);
+              const translate = pos <= 0 ? "0%" : pos >= trackWidth ? "-100%" : "-50%";
+              return (
+                <span
+                  key={hour}
+                  className="absolute top-0 text-[9px] font-semibold tabular-nums text-white/45"
+                  style={{ left: pos, transform: `translateX(${translate})` }}
+                >
+                  {String(hour % 24).padStart(2, "0")}:00
+                </span>
+              );
+            })}
+          </div>
         </div>
         {DAY_ROWS.map((day) => {
           const daySlots = slots.filter((slot) => slot.dayOfWeek === day);
+          const isToday = day === nowDay;
           return (
-            <div key={day} className="flex items-center border-t border-white/[0.06] py-1.5">
-              <div style={{ width: DAY_LABEL_WIDTH }} className="shrink-0 text-[9px] font-bold uppercase tracking-[0.1em] text-white/50">
-                {DAY_SHORT_LABELS[day]}
+            <div key={day} className={`flex items-center border-t border-white/[0.06] py-1.5 ${isToday ? "bg-violet-400/[0.05]" : ""}`}>
+              <div
+                style={{ width: dayLabelWidth }}
+                className={`shrink-0 truncate text-[9px] font-bold uppercase tracking-[0.1em] ${isToday ? "text-violet-300" : "text-white/50"}`}
+              >
+                {t(`schedule.days.${DAY_KEYS[day]}`)}
               </div>
-              <div className="relative shrink-0" style={{ width: trackWidth, height: 32 }}>
-                {hours.map((hour, index) => (
-                  <div key={hour} className="absolute inset-y-0 border-l border-white/[0.05]" style={{ left: index * HOUR_COLUMN_WIDTH }} />
+              <div className="relative shrink-0" style={{ width: trackWidth, height: 34 }}>
+                {ticks.map((hour, index) => (
+                  <div
+                    key={hour}
+                    className="absolute inset-y-0 border-l border-white/[0.05]"
+                    style={{ left: Math.max(Math.min(mirroredLeft(index * HOUR_COLUMN_WIDTH, trackWidth, isRtl), trackWidth - 1), 0) }}
+                  />
                 ))}
+                {isToday && showNowLine && (
+                  <div className="absolute inset-y-0 w-px bg-rose-400/70" style={{ left: nowLeft }} aria-hidden="true" />
+                )}
                 {daySlots.map((slot) => {
                   const startMin = parseTimeToMinutes(slot.startTime) - rangeStartHour * 60;
                   const endMin = parseTimeToMinutes(slot.endTime) - rangeStartHour * 60;
-                  const left = (startMin / 60) * HOUR_COLUMN_WIDTH;
-                  const width = Math.max(((endMin - startMin) / 60) * HOUR_COLUMN_WIDTH, 28);
+                  const chronologicalLeft = (startMin / 60) * HOUR_COLUMN_WIDTH;
+                  const width = Math.max(((endMin - startMin) / 60) * HOUR_COLUMN_WIDTH, 30);
+                  const left = isRtl ? trackWidth - chronologicalLeft - width : chronologicalLeft;
                   return (
                     <div
                       key={slot.id}
                       title={`${slot.title} (${slot.startTime}-${slot.endTime})`}
-                      className={`absolute top-0.5 bottom-0.5 overflow-hidden rounded-md border px-1.5 py-0.5 text-[9px] font-medium leading-tight ${
+                      className={`absolute top-0.5 bottom-0.5 flex flex-col justify-center overflow-hidden rounded-lg border px-1.5 py-0.5 leading-tight shadow-[0_2px_8px_-4px_rgba(0,0,0,0.5)] ${
                         slot.type === "Soutien"
                           ? "border-amber-400/30 bg-amber-400/15 text-amber-200"
                           : "border-violet-400/25 bg-violet-400/[0.16] text-violet-200"
                       }`}
                       style={{ left, width }}
                     >
-                      <span className="block truncate">{slot.title}</span>
+                      <span className="block truncate text-[9px] font-semibold">{slot.title}</span>
+                      {width > 56 && (
+                        <span dir="ltr" className="block truncate text-[8px] tabular-nums opacity-70">
+                          {slot.startTime}-{slot.endTime}
+                        </span>
+                      )}
                     </div>
                   );
                 })}
@@ -107,6 +158,42 @@ function localDateIso(date = new Date()): string {
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
+}
+
+/** Les examens antérieurs à cette fonctionnalité (ou sans heure saisie) n'ont pas de startTime :
+ * on retombe sur 08:00, une heure de cours plausible, plutôt que de planter sur une date invalide. */
+function examTargetIso(block: PlanningBlock): string {
+  return `${block.date}T${block.startTime || "08:00"}:00`;
+}
+
+/** Le prochain examen à venir (le plus proche dans le temps, encore devant nous) — affiché en
+ * home avec un compte à rebours, pour que l'élève voie tout de suite combien de temps il reste. */
+function NextExamCard({ blocks }: { blocks: PlanningBlock[] }) {
+  const { t } = useTranslation();
+  const now = Date.now();
+  const nextExam = blocks
+    .filter((block) => block.type === "Exam")
+    .map((block) => ({ block, targetIso: examTargetIso(block) }))
+    .filter(({ targetIso }) => new Date(targetIso).getTime() >= now)
+    .sort((a, b) => new Date(a.targetIso).getTime() - new Date(b.targetIso).getTime())[0];
+
+  const countdown = useCountdown(nextExam?.targetIso ?? "2100-01-01T00:00:00");
+  if (!nextExam) return null;
+
+  return (
+    <div className="flex w-full items-center gap-3 rounded-[20px] border border-amber-400/20 bg-amber-400/[0.06] p-4 text-left sm:p-5">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-amber-300/25 bg-amber-400/[0.12] text-amber-200">
+        <AlarmClock className="h-5 w-5" aria-hidden="true" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[9px] font-bold uppercase tracking-[0.18em] text-amber-200/75">{t("home.nextExam.eyebrow")}</span>
+        <span className="mt-1 block truncate text-base font-semibold text-white">{nextExam.block.title}</span>
+        <span className="mt-0.5 block truncate text-[10px] text-amber-100/70">
+          {t("home.nextExam.remaining", { days: countdown.days, hours: countdown.hours, minutes: countdown.minutes })}
+        </span>
+      </span>
+    </div>
+  );
 }
 
 function HomeOrbitIllustration() {
@@ -310,6 +397,8 @@ export function HomePage() {
           </span>
           <span className="hidden items-center gap-2 rounded-lg border border-white/[0.1] bg-white/[0.035] px-3 py-2 text-[10px] font-semibold text-white/65 sm:inline-flex">{t("home.openPlanner")}<ArrowRight className="h-3.5 w-3.5 text-violet-300" aria-hidden="true" /></span>
         </button>
+
+        <NextExamCard blocks={blocks} />
 
         <section className="home-dashboard-panel rounded-[20px] p-4 sm:p-5" aria-labelledby="schedule-heading">
           <div className="flex items-center justify-between gap-3">
