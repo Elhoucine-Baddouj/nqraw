@@ -3,10 +3,6 @@
 @tailwind components;
 @tailwind utilities;
 
-html {
-  zoom: 104%;
-}
-
 html,
 body {
   background-color: #000000;

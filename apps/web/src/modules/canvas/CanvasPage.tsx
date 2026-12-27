@@ -94,10 +94,9 @@ export function CanvasPage() {
     return () => observer.disconnect();
   }, []);
 
-  // Le zoom de page non standard (`zoom: 102%` sur <html>) fausse légèrement le rapport entre la taille
-  // réellement rendue du canvas (getBoundingClientRect) et sa taille CSS "logique" (sizeRef, utilisée
-  // pour le dessin) — l'écart grandit avec la distance au bord du canvas, d'où le décalage proportionnel
-  // signalé. On normalise donc par un ratio mesuré (taille logique / taille rendue) plutôt que de supposer
+  // Le zoom du navigateur/OS peut légèrement fausser le rapport entre la taille réellement rendue
+  // du canvas (getBoundingClientRect) et sa taille CSS "logique" (sizeRef, utilisée pour le dessin).
+  // On normalise donc par un ratio mesuré (taille logique / taille rendue) plutôt que de supposer
   // qu'elles sont égales : ni offsetX/offsetY ni une simple soustraction de rect ne corrigent cet écart.
   const getPos = (event: ReactPointerEvent<HTMLCanvasElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
