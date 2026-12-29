@@ -7,9 +7,9 @@ import type { Database } from "@bac/db";
 import { STORAGE_PROVIDER, type StorageProvider } from "@bac/storage";
 import {
   FILE_LIMITS,
-  PROGRAM_FOLDER_ORDER,
   SUBJECT_LABELS,
   SUBJECTS,
+  orderProgramFolderNames,
   programFileStorageKey,
   programStagingZipKey,
   type Filiere,
@@ -128,7 +128,7 @@ export class ProgramService {
         }
       }
 
-      const folders: ProgramCatalogueFolder[] = PROGRAM_FOLDER_ORDER.filter((name) => folderMap.has(name)).map((name) => ({
+      const folders: ProgramCatalogueFolder[] = orderProgramFolderNames([...folderMap.keys()]).map((name) => ({
         name,
         files: folderMap.get(name)!,
       }));

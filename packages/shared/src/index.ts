@@ -7,6 +7,7 @@ export {
   SUBJECTS,
   SUBJECT_LABELS,
   PROGRAM_FOLDER_ORDER,
+  orderProgramFolderNames,
   BAC_2027_DEADLINE_ISO,
   type Filiere,
   type Subject,

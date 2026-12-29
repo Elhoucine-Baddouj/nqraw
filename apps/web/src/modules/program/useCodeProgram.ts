@@ -3,9 +3,16 @@ import { useState } from "react";
 import { ApiError } from "../../lib/api-client";
 import { codeProgramApi, type CodeProgramCreatePayload, type CodeProgramUpdatePayload } from "./codeProgramApi";
 
-export function useRedeemCodeProgram() {
-  return useMutation({
-    mutationFn: (code: string) => codeProgramApi.redeem(code),
+/** Requête (pas une mutation) gardée en cache par react-query sous sa clé `code` : elle survit à
+ * un changement de page et se rafraîchit automatiquement (remontage, refocus, staleTime écoulé),
+ * donc pas besoin de re-rentrer le code à chaque fois ni de rater une mise à jour du programme. */
+export function useCodeProgramCatalogue(code: string | null) {
+  return useQuery({
+    queryKey: ["code-programs", "catalogue", code],
+    queryFn: () => codeProgramApi.redeem(code!),
+    enabled: Boolean(code),
+    retry: false,
+    staleTime: 60_000,
   });
 }
 
@@ -52,6 +59,15 @@ export function useAdminCodeProgramStatus(codeProgramId: string | undefined) {
   return useQuery({
     queryKey: ["code-programs", "admin-status", codeProgramId],
     queryFn: () => codeProgramApi.getAdminStatus(codeProgramId!),
+    enabled: Boolean(codeProgramId),
+    staleTime: 10_000,
+  });
+}
+
+export function useAdminCodeProgramRedeemers(codeProgramId: string | undefined) {
+  return useQuery({
+    queryKey: ["code-programs", "redeemers", codeProgramId],
+    queryFn: () => codeProgramApi.getRedeemers(codeProgramId!),
     enabled: Boolean(codeProgramId),
     staleTime: 10_000,
   });

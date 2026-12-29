@@ -28,5 +28,17 @@ export const PROGRAM_FOLDER_ORDER = [
   "Nationaux et corrections",
 ] as const;
 
+/**
+ * Ordonne des noms de dossiers pour l'affichage : les catégories connues d'abord, dans l'ordre
+ * `PROGRAM_FOLDER_ORDER`, puis tout dossier personnalisé (nom libre choisi par l'admin, dans un
+ * ZIP ou via l'ajout direct de fichiers) par ordre alphabétique — aucun dossier n'est filtré, que
+ * son nom soit connu ou non.
+ */
+export function orderProgramFolderNames(names: readonly string[]): string[] {
+  const known = PROGRAM_FOLDER_ORDER.filter((name) => names.includes(name));
+  const custom = names.filter((name) => !(PROGRAM_FOLDER_ORDER as readonly string[]).includes(name)).sort((a, b) => a.localeCompare(b));
+  return [...known, ...custom];
+}
+
 /** Échéance fixe du Bac 2027 — ne jamais rendre cette date dynamique. */
 export const BAC_2027_DEADLINE_ISO = "2027-06-04T00:00:00.000Z";

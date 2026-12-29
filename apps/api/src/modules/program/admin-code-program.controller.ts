@@ -71,6 +71,11 @@ export class AdminCodeProgramController {
     return this.codeProgramService.getStatus(codeProgramId);
   }
 
+  @Get(":codeProgramId/redeemers")
+  async getRedeemers(@Param("codeProgramId") codeProgramId: string) {
+    return this.codeProgramService.listRedeemers(codeProgramId);
+  }
+
   @Get("jobs/:jobId")
   async getJobStatus(@Param("jobId") jobId: string) {
     const version = await this.codeProgramService.getVersionById(jobId);

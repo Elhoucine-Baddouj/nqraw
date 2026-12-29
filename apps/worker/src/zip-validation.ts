@@ -1,7 +1,7 @@
 import type { Readable } from "node:stream";
 import posixPath from "node:path/posix";
 import type { Entry } from "yauzl";
-import { PROGRAM_FOLDER_ORDER, SUBJECT_LABELS, SUBJECTS, type Subject } from "@bac/shared";
+import { SUBJECT_LABELS, SUBJECTS, type Subject } from "@bac/shared";
 
 export class ZipValidationError extends Error {}
 
@@ -44,7 +44,9 @@ export function assertSafeEntryPath(rawName: string): string {
 /**
  * Découpe un chemin d'entrée déjà validé en {subject, folderCategory, relativePath}, conformément
  * à la structure attendue "5 dossiers matière en racine" (DATABASE_DESIGN.md §2.3/2.4). Échoue si
- * le premier segment ne correspond à aucune des 5 matières fixes.
+ * le premier segment ne correspond à aucune des 5 matières fixes. Le sous-dossier (2e segment),
+ * s'il existe, devient `folderCategory` tel quel — l'admin choisit librement son nom, qu'il
+ * corresponde ou non à l'une des catégories connues de `PROGRAM_FOLDER_ORDER`.
  */
 export function parseEntryPath(safePath: string): ParsedEntryPath {
   const segments = safePath.split("/");
@@ -57,10 +59,7 @@ export function parseEntryPath(safePath: string): ParsedEntryPath {
   const remainder = segments.slice(1);
   const relativePath = remainder.join("/");
   const firstRemainderSegment = remainder[0];
-  const folderCategory =
-    remainder.length > 1 && firstRemainderSegment && (PROGRAM_FOLDER_ORDER as readonly string[]).includes(firstRemainderSegment)
-      ? firstRemainderSegment
-      : null;
+  const folderCategory = remainder.length > 1 && firstRemainderSegment ? firstRemainderSegment : null;
 
   return { subject, relativePath, folderCategory };
 }

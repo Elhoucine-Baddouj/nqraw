@@ -20,6 +20,21 @@ body {
   text-transform: none !important;
 }
 
+/* La barre du haut (élève) bascule sur une barre en bas sous un certain seuil de largeur CSS —
+ * utile sur un vrai téléphone/tablette, mais le zoom du navigateur/OS réduit lui aussi cette
+ * largeur CSS sur un PC, ce qui faisait "descendre" la barre juste parce qu'on zoomait. On se base
+ * donc en plus sur le type de pointeur : avec une souris/trackpad (pointer: fine), la barre du haut
+ * reste toujours en haut, quel que soit le zoom ; seul un appareil tactile (pointer: coarse) garde
+ * le seuil de largeur. */
+@media (pointer: fine) {
+  .shell-desktop-nav {
+    display: flex !important;
+  }
+  .shell-mobile-nav {
+    display: none !important;
+  }
+}
+
 * {
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.22) transparent;

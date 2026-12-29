@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Play, RotateCcw, Zap } from "lucide-react";
-import { playFocusAlarm, useFocusStore } from "./focusStore";
+import { useFocusStore } from "./focusStore";
 
 const QUICK_DURATIONS = [5, 10, 15, 25, 45, 60];
 const DEFAULT_MINUTES = 25;
@@ -12,7 +12,6 @@ export function FocusPage() {
   const [now, setNow] = useState(() => Date.now());
   const [selectedMinutes, setSelectedMinutes] = useState(DEFAULT_MINUTES);
   const [customMinutes, setCustomMinutes] = useState("");
-  const alarmFiredFor = useRef<number | null>(null);
 
   useEffect(() => {
     const interval = setInterval(() => setNow(Date.now()), 250);
@@ -23,12 +22,8 @@ export function FocusPage() {
   const isRunning = Boolean(endsAt) && remainingMs > 0;
   const isDone = Boolean(endsAt) && remainingMs === 0;
 
-  useEffect(() => {
-    if (isDone && endsAt && alarmFiredFor.current !== endsAt) {
-      alarmFiredFor.current = endsAt;
-      playFocusAlarm();
-    }
-  }, [isDone, endsAt]);
+  // L'alarme (son + alerte plein écran) est gérée globalement par <FocusAlarmOverlay> dans
+  // StudentShell, pour qu'elle apparaisse même si le student a quitté cette page.
 
   const progress = durationMs && durationMs > 0 ? 1 - remainingMs / durationMs : 0;
   const displayMs = isRunning || isDone ? remainingMs : selectedMinutes * 60_000;

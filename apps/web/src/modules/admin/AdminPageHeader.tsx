@@ -1,9 +1,10 @@
-import { BookOpen, Files, LogOut, Megaphone, Users } from "lucide-react";
+import { BookOpen, Files, KeyRound, LogOut, Megaphone, Users } from "lucide-react";
 import { NavLink, useLocation } from "react-router";
 import { useAdminLogout, useAdminMe } from "../auth/useAuth";
 
 const DESTINATIONS = [
   { to: "/admin/program", label: "Program", icon: BookOpen },
+  { to: "/admin/code-programs", label: "Code programs", icon: KeyRound },
   { to: "/admin/students", label: "Students", icon: Users },
   { to: "/admin/news#announcements", label: "Announcements", icon: Megaphone },
   { to: "/admin/news#pdf-library", label: "PDF library", icon: Files },

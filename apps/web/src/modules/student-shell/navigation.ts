@@ -1,6 +1,7 @@
 import {
   BookOpen,
   Bot,
+  Calculator,
   Calendar,
   FolderLock,
   Home,
@@ -36,6 +37,7 @@ export const STUDENT_DESTINATIONS: StudentDestination[] = [
   { to: "/focus", labelKey: "nav.focusTimer", icon: Timer, primary: false },
   { to: "/canvas", labelKey: "nav.canvas", icon: PenTool, primary: false },
   { to: "/notes", labelKey: "nav.notes", icon: StickyNote, primary: false },
+  { to: "/calculator", labelKey: "nav.calculator", icon: Calculator, primary: false },
   { to: "/assistant", labelKey: "nav.aiAssistant", icon: Bot, primary: false },
   { to: "/settings", labelKey: "nav.settings", icon: Settings, primary: false },
 ];

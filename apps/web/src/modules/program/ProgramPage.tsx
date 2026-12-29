@@ -9,7 +9,8 @@ import { StudentPageHeader } from "../student-shell/StudentPageHeader";
 import { useProgramCatalogue } from "./useProgram";
 import { usePdfProgressStore } from "./pdfProgressStore";
 import type { ProgramFileEntry, ProgramSubjectCatalogue } from "./api";
-import { useRedeemCodeProgram, describeCodeProgramError } from "./useCodeProgram";
+import { useCodeProgramCatalogue, describeCodeProgramError } from "./useCodeProgram";
+import { useCodeProgramAccessStore } from "./codeProgramAccessStore";
 import { useSubjectTimeTracker } from "../stats/useStudyTimeTracking";
 
 const SUBJECT_ICONS: Record<Subject, LucideIcon> = {
@@ -123,24 +124,30 @@ export function ProgramPage() {
 
 function CodeProgramSection() {
   const { t } = useTranslation();
+  const savedCode = useCodeProgramAccessStore((state) => state.code);
+  const setSavedCode = useCodeProgramAccessStore((state) => state.setCode);
   const [codeInput, setCodeInput] = useState("");
   const [unlockedSubject, setUnlockedSubject] = useState<Subject | null>(null);
-  const redeem = useRedeemCodeProgram();
+  const redeem = useCodeProgramCatalogue(savedCode);
   const catalogue = redeem.data;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const trimmed = codeInput.trim();
     if (!trimmed) return;
-    redeem.mutate(trimmed, { onSuccess: () => setUnlockedSubject(null) });
+    setUnlockedSubject(null);
+    setSavedCode(trimmed);
   };
 
   const reset = () => {
     setCodeInput("");
     setUnlockedSubject(null);
-    redeem.reset();
+    setSavedCode(null);
   };
 
+  // Au premier rendu après un refresh, le code mémorisé se revérifie tout seul : pendant ce court
+  // instant, on affiche un message plutôt que le formulaire (vide) de saisie du code.
+  const isCheckingSavedCode = Boolean(savedCode) && redeem.isFetching && !catalogue;
   const subjectData = catalogue?.subjects.find((subject) => subject.subject === unlockedSubject);
   const fileCount = subjectData ? subjectData.folders.reduce((total, folder) => total + folder.files.length, 0) + subjectData.looseFiles.length : 0;
 
@@ -157,7 +164,9 @@ function CodeProgramSection() {
       </div>
       <p className="mt-2 text-[11px] leading-5 text-white/55">{t("program.codeSectionHint")}</p>
 
-      {!catalogue && (
+      {isCheckingSavedCode && <p className="mt-3 text-xs text-white/45">{t("program.codeChecking")}</p>}
+
+      {!catalogue && !isCheckingSavedCode && (
         <form onSubmit={submit} className="mt-3 flex flex-col gap-2 sm:flex-row">
           <input
             value={codeInput}
@@ -167,10 +176,10 @@ function CodeProgramSection() {
           />
           <button
             type="submit"
-            disabled={!codeInput.trim() || redeem.isPending}
+            disabled={!codeInput.trim() || redeem.isFetching}
             className="shrink-0 rounded-xl bg-accent-lavender-strong px-4 py-2.5 text-xs font-semibold text-black transition hover:brightness-110 disabled:opacity-40"
           >
-            {redeem.isPending ? t("program.codeChecking") : t("program.codeUnlock")}
+            {redeem.isFetching ? t("program.codeChecking") : t("program.codeUnlock")}
           </button>
         </form>
       )}

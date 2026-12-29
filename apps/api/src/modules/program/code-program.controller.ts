@@ -2,6 +2,7 @@ import { Controller, Get, Inject, Param, Res, UseGuards } from "@nestjs/common";
 import type { Response } from "express";
 import { STORAGE_PROVIDER, type StorageProvider } from "@bac/storage";
 import { StudentAuthGuard } from "../auth/guards/student-auth.guard";
+import { CurrentStudentId } from "../auth/decorators/current-student.decorator";
 import { CodeProgramService } from "./code-program.service";
 
 /** Côté élève : saisir un code révèle le programme associé, sans restriction de filière (cf. ProgramController). */
@@ -14,8 +15,8 @@ export class CodeProgramController {
   ) {}
 
   @Get(":code")
-  async getCatalogue(@Param("code") code: string) {
-    return this.codeProgramService.getCatalogueByCode(code);
+  async getCatalogue(@Param("code") code: string, @CurrentStudentId() studentId: string) {
+    return this.codeProgramService.getCatalogueByCode(code, studentId);
   }
 
   @Get(":code/files/:fileId")

@@ -1,11 +1,13 @@
 import { BadRequestException, Inject, Injectable, NotFoundException, PayloadTooLargeException } from "@nestjs/common";
 import { pipeline } from "node:stream/promises";
-import { and, desc, eq, max, or } from "drizzle-orm";
+import { and, desc, eq, max, or, sql } from "drizzle-orm";
 import {
   auditLog,
   codePrograms,
   codeProgramFiles,
+  codeProgramRedemptions,
   codeProgramVersions,
+  students,
   type CodeProgram,
   type CodeProgramFile,
   type CodeProgramVersion,
@@ -16,11 +18,11 @@ import type { Database } from "@bac/db";
 import { STORAGE_PROVIDER, type StorageProvider } from "@bac/storage";
 import {
   FILE_LIMITS,
-  PROGRAM_FOLDER_ORDER,
   SUBJECT_LABELS,
   SUBJECTS,
   codeProgramFileStorageKey,
   codeProgramStagingZipKey,
+  orderProgramFolderNames,
   type Subject,
 } from "@bac/shared";
 import { SizeLimitEnforcer } from "./size-limit-stream";
@@ -52,6 +54,14 @@ export interface CodeProgramSummary {
   teacherName: string | null;
   teacherEmail: string | null;
   createdAt: string;
+}
+
+export interface CodeProgramRedeemer {
+  studentId: string;
+  fullName: string;
+  gmail: string;
+  firstRedeemedAt: string;
+  lastRedeemedAt: string;
 }
 
 function normalizeCode(raw: string): string {
@@ -205,7 +215,7 @@ export class CodeProgramService {
         }
       }
 
-      const folders: ProgramCatalogueFolder[] = PROGRAM_FOLDER_ORDER.filter((name) => folderMap.has(name)).map((name) => ({
+      const folders: ProgramCatalogueFolder[] = orderProgramFolderNames([...folderMap.keys()]).map((name) => ({
         name,
         files: folderMap.get(name)!,
       }));
@@ -216,7 +226,7 @@ export class CodeProgramService {
     return subjects;
   }
 
-  async getCatalogueByCode(rawCode: string): Promise<CodeProgramCatalogue> {
+  async getCatalogueByCode(rawCode: string, studentId: string): Promise<CodeProgramCatalogue> {
     const codeProgram = await this.findByCode(rawCode);
     if (!codeProgram) {
       throw new NotFoundException({ error: { code: "CODE_NOT_FOUND", message: "Unknown code" } });
@@ -225,6 +235,7 @@ export class CodeProgramService {
     if (!version) {
       throw new NotFoundException({ error: { code: "CODE_PROGRAM_NOT_PUBLISHED", message: "No published program for this code yet" } });
     }
+    await this.recordRedemption(codeProgram.id, studentId);
     const subjects = await this.buildCatalogueSubjects(version.id);
     return {
       code: codeProgram.code,
@@ -233,6 +244,41 @@ export class CodeProgramService {
       publishedAt: version.publishedAt ? version.publishedAt.toISOString() : null,
       subjects,
     };
+  }
+
+  /** Enregistre (ou met à jour) la trace "cet élève a déverrouillé ce code" — pour la liste admin. */
+  private async recordRedemption(codeProgramId: string, studentId: string): Promise<void> {
+    await this.db
+      .insert(codeProgramRedemptions)
+      .values({ codeProgramId, studentId })
+      .onConflictDoUpdate({
+        target: [codeProgramRedemptions.codeProgramId, codeProgramRedemptions.studentId],
+        set: { lastRedeemedAt: sql`now()` },
+      });
+  }
+
+  /** Côté admin : qui (email) a déverrouillé ce code, triés du plus récent au plus ancien. */
+  async listRedeemers(codeProgramId: string): Promise<CodeProgramRedeemer[]> {
+    const rows = await this.db
+      .select({
+        studentId: students.id,
+        fullName: students.fullName,
+        gmail: students.gmail,
+        firstRedeemedAt: codeProgramRedemptions.firstRedeemedAt,
+        lastRedeemedAt: codeProgramRedemptions.lastRedeemedAt,
+      })
+      .from(codeProgramRedemptions)
+      .innerJoin(students, eq(codeProgramRedemptions.studentId, students.id))
+      .where(eq(codeProgramRedemptions.codeProgramId, codeProgramId))
+      .orderBy(desc(codeProgramRedemptions.lastRedeemedAt));
+
+    return rows.map((row) => ({
+      studentId: row.studentId,
+      fullName: row.fullName,
+      gmail: row.gmail,
+      firstRedeemedAt: row.firstRedeemedAt.toISOString(),
+      lastRedeemedAt: row.lastRedeemedAt.toISOString(),
+    }));
   }
 
   async getActiveFileByCode(rawCode: string, fileId: string): Promise<CodeProgramFile> {

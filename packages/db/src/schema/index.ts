@@ -6,6 +6,7 @@ export * from "./program-files.schema";
 export * from "./code-programs.schema";
 export * from "./code-program-versions.schema";
 export * from "./code-program-files.schema";
+export * from "./code-program-redemptions.schema";
 export * from "./audit-log.schema";
 export * from "./student-space-folders.schema";
 export * from "./student-space-files.schema";

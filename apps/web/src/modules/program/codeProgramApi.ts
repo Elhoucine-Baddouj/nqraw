@@ -51,6 +51,14 @@ export interface CodeProgramJobStatus {
   totalSizeBytes: number;
 }
 
+export interface CodeProgramRedeemer {
+  studentId: string;
+  fullName: string;
+  gmail: string;
+  firstRedeemedAt: string;
+  lastRedeemedAt: string;
+}
+
 export function codeProgramFileUrl(code: string, fileId: string): string {
   return `/api/v1/code-programs/${encodeURIComponent(code)}/files/${fileId}`;
 }
@@ -93,6 +101,7 @@ export const codeProgramApi = {
     apiClient.patch<CodeProgramSummary>(`/admin/code-programs/${codeProgramId}`, payload),
   remove: (codeProgramId: string) => apiClient.delete<void>(`/admin/code-programs/${codeProgramId}`),
   getAdminStatus: (codeProgramId: string) => apiClient.get<CodeProgramStatus | null>(`/admin/code-programs/${codeProgramId}/status`),
+  getRedeemers: (codeProgramId: string) => apiClient.get<CodeProgramRedeemer[]>(`/admin/code-programs/${codeProgramId}/redeemers`),
   getJobStatus: (jobId: string) => apiClient.get<CodeProgramJobStatus>(`/admin/code-programs/jobs/${jobId}`),
   uploadZip: uploadZipRaw,
   uploadFiles: (

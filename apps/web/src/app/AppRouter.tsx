@@ -12,6 +12,7 @@ import { PlannerPage } from "../modules/planner/PlannerPage";
 import { FocusPage } from "../modules/focus/FocusPage";
 import { CanvasPage } from "../modules/canvas/CanvasPage";
 import { NotesPage } from "../modules/notes/NotesPage";
+import { CalculatorPage } from "../modules/calculator/CalculatorPage";
 import { AssistantPage } from "../modules/assistant/AssistantPage";
 import { SettingsPage } from "../modules/settings/SettingsPage";
 import { StudentShell } from "../modules/student-shell/StudentShell";
@@ -21,6 +22,7 @@ import { NewsPage } from "../modules/news/NewsPage";
 import { AdminNewsPage } from "../modules/admin/AdminNewsPage";
 import { PdfViewerPage } from "../modules/program/PdfViewerPage";
 import { AdminProgramPage } from "../modules/admin/AdminProgramPage";
+import { AdminCodeProgramsPage } from "../modules/admin/AdminCodeProgramsPage";
 import { AdminStudentsPage } from "../modules/admin/AdminStudentsPage";
 import { ProtectedAdminRoute, ProtectedStudentRoute } from "./ProtectedRoute";
 
@@ -51,6 +53,7 @@ export function AppRouter() {
           <Route path="/focus" element={<FocusPage />} />
           <Route path="/canvas" element={<CanvasPage />} />
           <Route path="/notes" element={<NotesPage />} />
+          <Route path="/calculator" element={<CalculatorPage />} />
           <Route path="/assistant" element={<AssistantPage />} />
           <Route path="/settings" element={<SettingsPage />} />
         </Route>
@@ -71,6 +74,14 @@ export function AppRouter() {
           element={
             <ProtectedAdminRoute>
               <AdminProgramPage />
+            </ProtectedAdminRoute>
+          }
+        />
+        <Route
+          path="/admin/code-programs"
+          element={
+            <ProtectedAdminRoute>
+              <AdminCodeProgramsPage />
             </ProtectedAdminRoute>
           }
         />

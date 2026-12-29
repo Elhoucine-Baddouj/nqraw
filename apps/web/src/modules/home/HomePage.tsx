@@ -3,12 +3,12 @@ import {
   AlarmClock,
   ArrowRight,
   ArrowUpRight,
+  Calculator,
   CalendarDays,
   Clock3,
   FileText,
   Palette,
   Plus,
-  Settings,
   StickyNote,
   Timer,
 } from "lucide-react";
@@ -26,7 +26,7 @@ const QUICK_TOOLS = [
   { key: "focus", to: "/focus", icon: Timer, color: "text-amber-400", tile: "bg-amber-400/10" },
   { key: "notes", to: "/notes", icon: StickyNote, color: "text-rose-400", tile: "bg-rose-400/10" },
   { key: "canvas", to: "/canvas", icon: Palette, color: "text-violet-300", tile: "bg-violet-300/10" },
-  { key: "settings", to: "/settings", icon: Settings, color: "text-emerald-400", tile: "bg-emerald-400/10" },
+  { key: "calculator", to: "/calculator", icon: Calculator, color: "text-sky-400", tile: "bg-sky-400/10" },
 ] as const;
 
 /** Index = Date#getDay() (0 = dimanche .. 6 = samedi). */
@@ -166,33 +166,54 @@ function examTargetIso(block: PlanningBlock): string {
   return `${block.date}T${block.startTime || "08:00"}:00`;
 }
 
-/** Le prochain examen à venir (le plus proche dans le temps, encore devant nous) — affiché en
- * home avec un compte à rebours, pour que l'élève voie tout de suite combien de temps il reste. */
-function NextExamCard({ blocks }: { blocks: PlanningBlock[] }) {
-  const { t } = useTranslation();
-  const now = Date.now();
-  const nextExam = blocks
-    .filter((block) => block.type === "Exam")
-    .map((block) => ({ block, targetIso: examTargetIso(block) }))
-    .filter(({ targetIso }) => new Date(targetIso).getTime() >= now)
-    .sort((a, b) => new Date(a.targetIso).getTime() - new Date(b.targetIso).getTime())[0];
+interface PulseEntry {
+  id: string;
+  kind: "exam" | "block";
+  title: string;
+  subject: string;
+  startTime: string;
+  targetIso: string;
+}
 
-  const countdown = useCountdown(nextExam?.targetIso ?? "2100-01-01T00:00:00");
-  if (!nextExam) return null;
+/** Une ligne de "pouls d'étude" : une séance du jour ou le prochain examen, chacune avec son
+ * propre compte à rebours — jours seuls s'il en reste au moins un, sinon heures + minutes. */
+function PulseRow({ entry, onClick }: { entry: PulseEntry; onClick: () => void }) {
+  const { t } = useTranslation();
+  const countdown = useCountdown(entry.targetIso);
+  const remaining =
+    countdown.days >= 1
+      ? t("home.remainingDays", { count: countdown.days })
+      : t("home.remainingTime", { hours: countdown.hours, minutes: countdown.minutes });
+  const isExam = entry.kind === "exam";
+  const Icon = isExam ? AlarmClock : CalendarDays;
 
   return (
-    <div className="flex w-full items-center gap-3 rounded-[20px] border border-amber-400/20 bg-amber-400/[0.06] p-4 text-left sm:p-5">
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-amber-300/25 bg-amber-400/[0.12] text-amber-200">
-        <AlarmClock className="h-5 w-5" aria-hidden="true" />
+    <button onClick={onClick} className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left transition hover:bg-white/[0.03] sm:px-4">
+      <span
+        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${
+          isExam ? "border-amber-300/25 bg-amber-400/[0.12] text-amber-200" : "border-violet-300/20 bg-violet-300/[0.1] text-violet-200"
+        }`}
+      >
+        <Icon className="h-4 w-4" aria-hidden="true" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[9px] font-bold uppercase tracking-[0.18em] text-amber-200/75">{t("home.nextExam.eyebrow")}</span>
-        <span className="mt-1 block truncate text-base font-semibold text-white">{nextExam.block.title}</span>
-        <span className="mt-0.5 block truncate text-[10px] text-amber-100/70">
-          {t("home.nextExam.remaining", { days: countdown.days, hours: countdown.hours, minutes: countdown.minutes })}
+        <span className={`block text-[8px] font-bold uppercase tracking-[0.16em] ${isExam ? "text-amber-200/75" : "text-violet-200/75"}`}>
+          {isExam ? t("home.nextExam.eyebrow") : t("home.yourSchedule")}
+        </span>
+        <span className="mt-0.5 block truncate text-sm font-semibold text-white">{entry.title}</span>
+        <span className="mt-0.5 block truncate text-[10px] text-white/50">
+          {[entry.startTime, entry.subject || t("home.general")].filter(Boolean).join(" · ")}
         </span>
       </span>
-    </div>
+      <span
+        dir="ltr"
+        className={`shrink-0 rounded-lg border px-2 py-1 text-[10px] font-semibold tabular-nums ${
+          isExam ? "border-amber-300/25 bg-amber-400/[0.1] text-amber-200" : "border-violet-300/20 bg-violet-300/[0.08] text-violet-200"
+        }`}
+      >
+        {remaining}
+      </span>
+    </button>
   );
 }
 
@@ -271,6 +292,35 @@ export function HomePage() {
     () => blocks.filter((block) => block.date === today).sort((a, b) => a.startTime.localeCompare(b.startTime)),
     [blocks, today],
   );
+  // Une seule liste "pouls du jour" : les séances du jour (hors examen) + le prochain examen à
+  // venir, chacun avec son propre compte à rebours — plutôt que deux encadrés séparés comme avant.
+  const pulseEntries = useMemo<PulseEntry[]>(() => {
+    const now = Date.now();
+    const todaysEntries: PulseEntry[] = todaysBlocks
+      .filter((block) => block.type !== "Exam")
+      .map((block) => ({
+        id: block.id,
+        kind: "block",
+        title: block.title,
+        subject: block.subject,
+        startTime: block.startTime,
+        targetIso: `${block.date}T${block.startTime}:00`,
+      }));
+    // Tous les examens à venir (pas seulement le plus proche) : chacun garde sa propre ligne.
+    const examEntries: PulseEntry[] = blocks
+      .filter((block) => block.type === "Exam")
+      .map((block) => ({ block, targetIso: examTargetIso(block) }))
+      .filter(({ targetIso }) => new Date(targetIso).getTime() >= now)
+      .map(({ block, targetIso }) => ({
+        id: block.id,
+        kind: "exam" as const,
+        title: block.title,
+        subject: block.subject,
+        startTime: block.startTime,
+        targetIso,
+      }));
+    return [...todaysEntries, ...examEntries].sort((a, b) => new Date(a.targetIso).getTime() - new Date(b.targetIso).getTime());
+  }, [todaysBlocks, blocks]);
   const weeklySchedule = useMemo(
     () => [...scheduleSlots].sort((a, b) => a.dayOfWeek - b.dayOfWeek || a.startTime.localeCompare(b.startTime)),
     [scheduleSlots],
@@ -388,17 +438,23 @@ export function HomePage() {
           <button onClick={() => navigate("/planner")} className="inline-flex items-center gap-1 rounded-lg px-2 py-2 text-[10px] font-semibold text-white/65 transition hover:bg-white/[0.04] hover:text-white">{t("home.openPlanner")} <ArrowRight className="h-3.5 w-3.5 text-violet-300" /></button>
         </div>
 
-        <button onClick={() => navigate("/planner")} className="home-today-card flex w-full items-center gap-3 rounded-[20px] p-4 text-left transition sm:p-5">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-violet-300/20 bg-violet-300/[0.1] text-violet-200"><CalendarDays className="h-5 w-5" aria-hidden="true" /></span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[9px] font-bold uppercase tracking-[0.18em] text-violet-200/75">{t("home.yourSchedule")}</span>
-            <span className="mt-1 block truncate text-base font-semibold text-white">{todaysBlocks[0]?.title ?? t("home.noSessionPlanned")}</span>
-            <span className="mt-0.5 block truncate text-[10px] text-white/50">{todaysBlocks[0] ? [todaysBlocks[0].startTime, todaysBlocks[0].subject || t("home.general")].filter(Boolean).join(" · ") : t("home.addSessionHint")}</span>
-          </span>
-          <span className="hidden items-center gap-2 rounded-lg border border-white/[0.1] bg-white/[0.035] px-3 py-2 text-[10px] font-semibold text-white/65 sm:inline-flex">{t("home.openPlanner")}<ArrowRight className="h-3.5 w-3.5 text-violet-300" aria-hidden="true" /></span>
-        </button>
-
-        <NextExamCard blocks={blocks} />
+        <div className="home-today-card divide-y divide-white/[0.06] overflow-hidden rounded-[20px]">
+          {pulseEntries.length ? (
+            pulseEntries.map((entry) => (
+              <PulseRow key={`${entry.kind}-${entry.id}`} entry={entry} onClick={() => navigate("/planner")} />
+            ))
+          ) : (
+            <button onClick={() => navigate("/planner")} className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left transition sm:px-4">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-violet-300/20 bg-violet-300/[0.1] text-violet-200"><CalendarDays className="h-4 w-4" aria-hidden="true" /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[8px] font-bold uppercase tracking-[0.16em] text-violet-200/75">{t("home.yourSchedule")}</span>
+                <span className="mt-0.5 block truncate text-sm font-semibold text-white">{t("home.noSessionPlanned")}</span>
+                <span className="mt-0.5 block truncate text-[10px] text-white/50">{t("home.addSessionHint")}</span>
+              </span>
+              <span className="hidden items-center gap-2 rounded-lg border border-white/[0.1] bg-white/[0.035] px-3 py-2 text-[10px] font-semibold text-white/65 sm:inline-flex">{t("home.openPlanner")}<ArrowRight className="h-3.5 w-3.5 text-violet-300" aria-hidden="true" /></span>
+            </button>
+          )}
+        </div>
 
         <section className="home-dashboard-panel rounded-[20px] p-4 sm:p-5" aria-labelledby="schedule-heading">
           <div className="flex items-center justify-between gap-3">

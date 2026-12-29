@@ -295,7 +295,12 @@ export function PdfViewerPage() {
     canvas.addEventListener("pointermove", (event) => {
       const stroke = activeStrokeRef.current;
       if (!stroke || stroke.page !== page) return;
-      stroke.points.push(toNormalized(event));
+      const point = toNormalized(event);
+      // Le surligneur sert à souligner une ligne de texte : on verrouille l'axe horizontal sur le
+      // point de départ pour que le trait reste parfaitement droit, même si la souris dérive un peu
+      // verticalement en cours de geste.
+      if (stroke.tool === "highlighter") point.y = stroke.points[0]!.y;
+      stroke.points.push(point);
       redrawLive(stroke);
     });
 

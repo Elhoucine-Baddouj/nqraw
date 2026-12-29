@@ -8,6 +8,7 @@ import { NavDrawer } from "./NavDrawer";
 import { SearchBar } from "./SearchBar";
 import { useScopeLocalStoresToStudent } from "./useScopeLocalStores";
 import { usePlatformTimeTracker } from "../stats/useStudyTimeTracking";
+import { FocusAlarmOverlay } from "../focus/FocusAlarmOverlay";
 
 const NAV_ICON_COLORS: Record<string, string> = {
   "/home": "text-cyan-400",
@@ -33,6 +34,7 @@ export function StudentShell() {
 
   return (
     <div className="student-app flex min-h-screen flex-col bg-black text-white">
+      <FocusAlarmOverlay />
       <header className="sticky top-0 z-40 shrink-0 border-b border-white/[0.1] bg-black/95 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-4 px-4 sm:px-6">
           <button
@@ -47,7 +49,7 @@ export function StudentShell() {
             <img src="/nqraw-wordmark.png" alt="NQraw" className="h-auto max-h-11 w-full object-contain" draggable={false} />
           </Link>
 
-          <nav aria-label={t("nav.mainNavigation")} className="hidden min-w-0 flex-1 items-center gap-1 xl:flex">
+          <nav aria-label={t("nav.mainNavigation")} className="shell-desktop-nav hidden min-w-0 flex-1 items-center gap-1 xl:flex">
             {primaryDestinations.map(({ to, labelKey, icon: Icon }) => (
               <NavLink
                 key={to}
@@ -109,7 +111,7 @@ export function StudentShell() {
         <Outlet />
       </main>
 
-      <nav aria-label={t("nav.mobileNavigation")} className="fixed inset-x-0 bottom-0 z-30 flex border-t border-white/[0.12] bg-black/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl xl:hidden">
+      <nav aria-label={t("nav.mobileNavigation")} className="shell-mobile-nav fixed inset-x-0 bottom-0 z-30 flex border-t border-white/[0.12] bg-black/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl xl:hidden">
         {primaryDestinations.map(({ to, labelKey, icon: Icon }) => (
           <NavLink
             key={to}
